@@ -9,7 +9,9 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const here = Object.keys(zones).find((c) => zones[c].split(' ').includes(zone)) ?? (() => { try { return new Intl.Locale(navigator.language).region ?? ''; } catch { return ''; } })();
 // What is picked in the menu, else Lithuanian in Lithuania, else the language of the device if it is here, else English.
 const own = (navigator.language ?? '').split('-')[0].toLowerCase();
-export const lang = tongues[saved] ? saved : here === 'LT' ? 'lt' : tongues[own] ? own : 'en';
+// A shared link carries the language of the one who sent it. It counts for those who have not picked one.
+const sent = Object.keys(tongues).find((k) => new URLSearchParams(location.search).has(k));
+export const lang = tongues[saved] ? saved : sent ? sent : here === 'LT' ? 'lt' : tongues[own] ? own : 'en';
 export const book = {};
 const files = import.meta.glob(['../lang/*.js', '!../lang/en.js']);
 // English is always at hand, for when the file of another language does not arrive.

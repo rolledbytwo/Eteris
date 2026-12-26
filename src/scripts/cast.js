@@ -2,7 +2,7 @@
 // by itself, and this page is its remote. Chrome and Edge only; elsewhere the button never shows.
 const SDK = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 export const could = () => !!window.chrome && !window.EterisApp && /Chrome\//.test(navigator.userAgent);
-const icon = () => new URL('icon-512.png', document.baseURI.replace(/[?#].*/, '')).href;
+const icon = () => new URL(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'icon-512.png', location.origin).href;
 
 // Every way to play a station there. A playlist needs its kind of parts named, and only a try tells which it is.
 export function ways(s) {

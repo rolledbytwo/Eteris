@@ -8,7 +8,8 @@ const code = readFileSync(new URL('../src/scripts/world.js', import.meta.url), '
   .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`).replace("'../data/blocked.js'", `'${new URL('../src/data/blocked.js', import.meta.url)}'`)
   .replace("'../data/shaky.json'", `'${new URL('../src/data/shaky.json', import.meta.url)}' with { type: 'json' }`)
   .replace(/import \{ english, lang, t \}.*/, "const lang = 'lt', t = { radio: 'Radijas' }, english = (q) => q;").replaceAll('import.meta.env.PUBLIC_PREVIEW', 'undefined');
-const { clean, landOf, shy, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
+const names = readFileSync(new URL('../src/scripts/names.js', import.meta.url), 'utf8').replace("'../data/stations.json'", `'${data}' with { type: 'json' }`), namesAt = 'data:text/javascript,' + encodeURIComponent(names);
+const { clean, landOf, shy, tidy } = await import('data:text/javascript,' + encodeURIComponent(code.replace("'./names.js'", () => JSON.stringify(namesAt))));
 const raw = (o) => ({ stationuuid: 'abc', name: 'X', countrycode: 'FR', url_resolved: 'https://a/b', tags: '', ...o });
 
 test('countries are understood with and without Lithuanian endings', () => {
@@ -99,4 +100,11 @@ test('fine styles are told apart, and each has a name in both languages', async 
   assert.equal(suits(st('# TOP 100 DJ CHARTS - DJ REMIX, House, Techno, Trance', 'charts'), of('trance')), 0);
   assert.equal(suits(st('Rock FM', 'pop,dance,jazz,news,folk,talk,punk'), of('punk')), 0);
   assert.deepEqual(wants(of('punk')), ['punk']); assert.deepEqual(wants(of('dub')), ['dub']);
+});
+
+test('a station has a readable name in an address', async () => {
+  const { slugs } = await import(namesAt), id = 'w-93dda347-fb16-448c-9827-6028e0df82d2';
+  for (const [name, slug] of [['Café del Mar', 'cafe-del-mar'], ['M-1', 'm-1'], ['Žinių radijas', 'ziniu-radijas'], ['Radio Złote Przeboje', 'radio-zlote-przeboje'], ['100% Hits & More', '100-hits-and-more']]) assert.deepEqual(slugs({ id, name }), [slug, slug + '-93dd'], name);
+  assert.deepEqual(slugs({ id, name: 'Радио Лента' }), ['radio-93dda347']); // letters an address would garble
+  assert.deepEqual(slugs({ id, name: 'Share' }), ['share-93dd']); // a name the site needs itself
 });

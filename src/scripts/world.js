@@ -4,6 +4,7 @@ import { EMPTY, describe, kindOf, mend, plays, suits, talks, wants } from '../da
 import { blocked } from '../data/blocked.js';
 import off from '../data/shaky.json';
 import { english, lang, t } from './words.js';
+import { nameOf, paintOf, plain, tidied } from './names.js';
 
 const HOSTS = ['de1', 'fi1'];
 const GONE = new Set('DD FX SU TP YU ZR CS BU AN NT UK EU UN EZ ZZ QO XA XB'.split(' ')); // old or special codes
@@ -11,7 +12,7 @@ const namesIn = (l) => new Intl.DisplayNames(l, { type: 'region' });
 const named = namesIn(lang);
 export const OTHER = 'XX'; // stations nobody knows the country of
 export const landName = (c) => { if (c === OTHER) return t.other; try { return named.of(c); } catch { return c; } };
-export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+export { plain };
 const codes = [];
 for (const l of new Set(['lt', 'en', lang])) { const n = namesIn(l);
   for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b), x = n.of(c); if (x && x !== c && !GONE.has(c)) codes.push([plain(x), c]); } }
@@ -25,21 +26,16 @@ export function landOf(q) {
     ?? (p.length > 4 ? codes.find(([n]) => n.startsWith(p) && p.length / n.length > 0.6) : null))?.[1] ?? null;
 }
 
-// Borrow the calm colour pairs already tuned for the Lithuanian stations.
-const paints = [...new Map(local.map((s) => [s.bg, [s.bg, s.ink]])).values()];
 const mine = new Set(local.flatMap((s) => s.streams));
 const bare = (n) => plain(n).replace(/radijas|radio|\bfm\b|\blt\b|[^\p{L}\p{N}]/gu, '');
 const homes = new Set(local.map((s) => bare(s.name)));
 export function tidy(r) {
   const url = r.url_resolved || r.url;
   if (!/^https:\/\//.test(url) || mine.has(url)) return null;
-  const raw = (r.name || '').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu, ' ').replace(/\s+/g, ' ');
-  let name = raw.split(/\s*[|[(]|\s[-–]\s(?=.*\d)|\s\d+\s?k(?:bps|bit)?\b/i)[0].replace(/^[^\p{L}\p{N}]+|[-=~_*<>.,:;\s]+$/gu, '');
-  if (name.length > 30) { const head = name.split(/\s[-–]\s|:\s|,\s/)[0]; if (head.length > 2) name = head; }
-  if (name.length > 34) name = name.slice(0, 35).replace(/\s+\S*$/, '').slice(0, 34).replace(/[\s,;:&-]+$/, '');
+  const raw = tidied(r);
+  const name = nameOf(raw);
   if (!name || (r.countrycode === 'LT' && homes.has(bare(name)))) return null;
-  let h = 7; for (const c of r.stationuuid) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const [bg, ink] = paints[h % paints.length];
+  const [bg, ink] = paintOf(r.stationuuid);
   const about = describe(r);
   // Many names carry the station's frequency, such as "Radio ZET 107.5".
   const f = +(/(?:^|[^\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
@@ -117,6 +113,13 @@ export async function search(q) {
   const done = await Promise.allSettled(land ? jobs.reverse() : jobs);
   if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
   return clean(done.flatMap((d) => d.value ?? []));
+}
+// The same search inside one country, by name and by what is played. A small country would drown in the answers of the whole world.
+export async function near(q, cc) {
+  if (baked) return (await search(q)).filter((s) => s.cc === cc);
+  const e = encodeURIComponent(q), tag = encodeURIComponent(english(q)), done = await Promise.allSettled([`name=${e}`, `tag=${tag}`].map((x) => get(`stations/search?${x}&countrycode=${cc}&${best(60)}`)));
+  if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
+  return clean(done.flatMap((d) => d.value ?? []).filter((r) => r.countrycode === cc));
 }
 // The same station is often listed more than once. When it fails, the other addresses may work, MP3 first as everything plays it.
 export async function spares(s) {

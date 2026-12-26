@@ -1,0 +1,17 @@
+---
+// …/Eteris/lt/ opens the site in that language, …/Eteris/relax-fm/?lt a station. Chats read the picture and the name here,
+// people are led on to the one real page at once.
+import share from '../../data/share.json';
+import { named } from '../../build/named.js';
+export const getStaticPaths = async () => [
+  ...Object.entries(share).map(([page, x]) => ({ params: { page }, props: { lang: page, go: '?' + page, hash: '', title: 'Eteris', text: x.text, alt: `Eteris. ${x.ask} ${x.say}`, pic: `share/${page}.png` } })),
+  ...(await named()).map((s) => ({ params: { page: s.slug }, props: { lang: 'en', go: '', hash: s.id, title: s.name, text: 'Eteris', alt: `${s.name}, Eteris`, pic: s.pic ? `card/${s.slug}.png` : 'share-2.png' } })),
+];
+const { lang, go, hash, title, text, alt, pic } = Astro.props, base = import.meta.env.BASE_URL.replace(/\/?$/, '/'), site = 'https://rolledbytwo.github.io/Eteris/';
+---
+<!doctype html>
+<html lang={lang}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>{title}</title>
+<meta name="description" content={text}><meta property="og:type" content="website"><meta property="og:site_name" content="Eteris"><meta property="og:title" content={title}><meta property="og:description" content={text}>
+<meta property="og:image" content={site + pic}><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content={alt}><meta name="twitter:card" content="summary_large_image">
+<script is:inline define:vars={{ base, go, hash }}>location.replace(base + (location.search || go) + (location.hash || (hash && '#' + hash)));</script>
+<noscript><meta http-equiv="refresh" content={`0;url=${base}`}></noscript><style is:inline>@media(prefers-color-scheme:dark){html{background:#181815}}</style></head><body></body></html>

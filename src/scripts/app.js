@@ -29,6 +29,7 @@ import { arrows, stretch } from './face.js';
 import { keyIn, sharing } from './share.js';
 import { linking } from './link.js';
 import { beside, later, hearts, runs } from './beside.js';
+import { slugs } from './names.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -69,7 +70,7 @@ const side = (s) => ((landOf(s) || globe.OTHER) !== land ? where(s) : freq(s) ? 
 
 /* Words */
 function speak() {
-  document.title = t.title; if (lang !== 'en') document.querySelector('link[rel=canonical]')?.setAttribute('href', `https://rolledbytwo.github.io/Eteris/${lang}/`); // what a phone's share button sends: the picture is in this language
+  document.title = t.title;
   $('tuner').setAttribute('aria-label', t.tuned); $('kinds').setAttribute('aria-label', t.kinds);
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
@@ -208,18 +209,13 @@ function showStyles() {
   }
   [...$('styles').children].forEach((b, i) => b.setAttribute('aria-pressed', items[i] === style));
 }
+// Genres look over the whole world, like the moments do: a style is a mood, and a small country often has hardly anything of it.
 async function fillStyle(me) {
-  $('note').textContent = t.busy; all = [];
-  const cc = land === globe.OTHER ? '' : land, own = cc === 'LT' ? (style.own ?? []).map((id) => byId.get(id)) : [];
-  $('near').hidden = !own.length; $('near').textContent = cc ? globe.landName(cc) : ''; show(own);
+  $('note').textContent = t.busy; all = []; $('near').hidden = $('world').hidden = true; show([]);
   try {
-    const [here, world] = await Promise.all([cc ? globe.styled(cc, style) : [], globe.styled('', style)]); if (me !== ticket) return;
-    all = cc ? [...own, ...here] : world; $('near').hidden = !cc || !all.length; show(all.slice(0, STEP)); $('more').hidden = all.length <= STEP;
-    // A country with plenty of its own needs no others.
-    const rest = cc && all.length < STEP / 2 ? world.filter((s) => !all.some((x) => x.id === s.id)).slice(0, STEP) : [];
-    $('world').hidden = !rest.length; $('far-note').textContent = ''; showFar(rest);
-    $('note').textContent = all.length ? '' : t.empty; loadSongs();
-  } catch { if (me === ticket) retry($('note'), () => fillStyle(me)); }
+    all = await globe.styled('', style); if (me !== ticket) return;
+    show(all.slice(0, STEP)); $('more').hidden = all.length <= STEP; $('note').textContent = all.length ? '' : t.empty; loadSongs();
+  } catch { if (me === ticket) { all = land === 'LT' ? (style.own ?? []).map((id) => byId.get(id)) : []; show(all); retry($('note'), () => fillStyle(me)); } }
 }
 const visible = () => (kind === 'do' && !opened && !query() ? pack : [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])]);
 
@@ -227,11 +223,11 @@ const ours = stations.map((s) => {
   const k = kinds.filter((x) => x.ids.includes(s.id));
   return { s, words: plain([s.name, s.name.replace(/[\s-]/g, ''), s.about, s.en, ...s.tags, ...k.flatMap((x) => [x.name, x.en]), 'lietuva lithuania'].join(' ')) };
 });
-function searchHome(q) {
+function searchHome(q, exact) {
   const words = plain(q).replace(/(\d)\.(\d)/g, '$1,$2').split(/\s+/);
   const text = ({ s, words: w }) => `${w} ${Object.entries(s.fm).map(([c, f]) => `${c} ${f.toFixed(1).replace('.', ',')}`).join(' ')} ${songs[s.id] ? plain(songs[s.id].artist + ' ' + songs[s.id].title) : ''}`;
   // Lithuanian endings change ("roko", "rokas"), so a miss retries the stem.
-  for (let cut = 0; cut < 3; cut++) {
+  for (let cut = 0; cut < (exact ? 1 : 3); cut++) {
     const has = (r, w) => (cut && w.length - cut > 2 ? (' ' + text(r)).includes(' ' + w.slice(0, w.length - cut)) : text(r).includes(w));
     const hit = ours.filter((r) => words.every((w) => has(r, w)));
     if (hit.length) return hit.map((r) => r.s);
@@ -243,10 +239,10 @@ function searchHome(q) {
 const query = () => $('q').value.trim();
 let head = null; // the top row on a TV
 async function view() {
-  head?.label(); const q = query(), me = ++ticket; drawn = new Set(); clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
+  head?.label(); slim(); const q = query(), me = ++ticket; drawn = new Set(); clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
   for (const b of document.querySelectorAll('[data-kind]')) {
     const id = b.dataset.kind;
-    b.setAttribute('aria-pressed', !q && id === kind);
+    b.setAttribute('aria-pressed', id === (q ? 'all' : kind)); // a search looks through all of them
   }
   const own = !q && kind === 'mine';
   showMoment();
@@ -260,7 +256,15 @@ async function view() {
   if (kind === 'do') { show(opened ? pack : []); if (moment) enter(moment, true); return; }
   if (kind === 'styles') { show([]); if (family) await fillStyle(me); return; }
   const k = kinds.find((x) => x.id === kind);
-  if (land === 'LT') { show(k ? k.ids.map((id) => byId.get(id)) : stations); return; }
+  if (land === 'LT') {
+    show(k ? k.ids.map((id) => byId.get(id)) : stations); if (k) return;
+    // Our own first, then the rest of the country from the world's list.
+    try { for (let n = 0, more = true; more && n < 5; n++) {
+      const got = await globe.browse('LT', null, n); if (me !== ticket) return; more = got.more;
+      const old = new Set(list.map((s) => s.id)), add = got.list.filter((s) => !old.has(s.id) && !/лента/i.test(s.name)); if (add.length) show([...list, ...add]);
+    } loadSongs(); } catch {}
+    return;
+  }
   show([]); await turn(me, k);
 }
 async function turn(me, k) {
@@ -279,16 +283,21 @@ function retry(box, again) { box.textContent = t.off + ' '; box.append(make('but
 function bestFirst(got, q) {
   const own = land || home; if (own === 'LT') return got;
   const rank = (s) => (plain(s.name) === plain(q) ? 0 : landOf(s) === own ? 1 : 2);
-  return [...got, ...searchHome(q)].map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  return [...got, ...searchHome(q, true)].map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
 }
 function seek(q) {
   const me = farTicket;
   if (q.length < 3 && /^[\p{Script=Latin}\d\s]*$/u.test(q) && !globe.landOf(q)) { $('note').textContent = list.length ? '' : t.none; return; }
   $('world').hidden = false; showFar([]); $('far-note').textContent = t.busy; seeking = true;
+  // With a country picked its own answers stand first, under its name, and it is said when there are none.
+  const own = land && land !== globe.OTHER && !globe.landOf(q) ? land : '', home1 = list;
+  if (own) { $('near').textContent = globe.landName(own); $('near').hidden = false; }
   const go = async () => {
     try {
-      const got = bestFirst(await globe.search(q), q); if (me !== farTicket) return;
-      seeking = false; showFar(got); if (hasty && got.length) choose(got[0].id); hasty = false; $('far-note').textContent = got.length || list.length ? '' : t.none; $('world').hidden = !got.length && !!list.length; loadSongs();
+      const [close, wide] = await Promise.all([own ? globe.near(q, own).catch(() => []) : [], globe.search(q)]); if (me !== farTicket) return;
+      if (own) { show([...new Map([...home1, ...close, ...wide.filter((s) => landOf(s) === own)].map((s) => [s.id, s])).values()]); $('note').textContent = list.length ? '' : t.empty; }
+      const in1 = new Set(list.map((s) => s.id)), got = bestFirst(wide, q).filter((s) => !in1.has(s.id));
+      seeking = false; showFar(got); const top1 = (own && list[0]) || got[0] || list[0]; if (hasty && top1) choose(top1.id); hasty = false; $('far-note').textContent = got.length || list.length ? '' : t.none; $('world').hidden = !got.length && !!(list.length || own); if (own && !got.length && !list.length) $('note').textContent = t.none; loadSongs();
     } catch { if (me === farTicket) { seeking = hasty = false; if (!list.length) showFar(searchHome(q)); retry($('far-note'), go); } }
   };
   timer = setTimeout(go, 300);
@@ -313,7 +322,7 @@ function setPlace(v, auto) {
   const was = land; land = v === 'world' ? '' : v; if (land) home = v;
   if (!auto) { keep.set('land', v === here ? null : v); if (land) keep.set('homeland', v === here ? null : v); }
   if (![...$('place').options].some((o) => o.value === v)) $('place').append(make('option', globe.landName(v), { value: v }));
-  $('place').value = v; slim();
+  slim();
   if (was !== land || kind !== 'mine') { stops(); view(); }
   if (cur) paint();
   settle(auto);
@@ -329,24 +338,43 @@ async function settle(auto) {
   if (newcomer) { newcomer = false; if (!cur) { spare = 4; queue = base; pick(l.length ? (l.find((s) => music(s) && !globe.shaky(s)) ?? l[0]).id : 'm1'); greet(); return; } }
   if (cur) { stops(); paint(); }
 }
-$('place').onchange = () => { $('q').value = ''; if (kind === 'mine' || kind === 'do') kind = 'all'; setPlace($('place').value); };
+$('place').onchange = () => { $('q').value = ''; if (kind === 'mine' || kind === 'do' || kind === 'styles') { kind = 'all'; family = null; } setPlace($('place').value); };
 function places(codes = []) {
-  const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
+  const now = land || 'world', all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
   all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
   $('place').replaceChildren(make('option', t.world, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER }));
   if (now) $('place').value = now; slim();
 }
 // Closed it says the name in short, open it lists the full ones.
 function slim() {
+  // Moments and genres look over the whole world whatever country is picked, and the button says so.
+  const wide = !query() && (kind === 'do' || kind === 'styles'); $('place').value = wide ? 'world' : land || 'world';
   const v = $('place').value, box = document.querySelector('.find .land'), name = short[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
-  box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 12);
+  box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 12); box.classList.toggle('rest', wide);
 }
 
 /* The poster */
 const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
+// The address says which station plays and in which language, so that copying it is enough. Popular stations have a page of their own
+// (src/build/named.js) that a chat reads the name and the picture from; the rest stand after the #, which chats never see.
+const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/'), BOT = /bot|crawl|spider|slurp|inspection|lighthouse/i.test(navigator.userAgent), places1 = new Map();
+let settled;
+function address(s) {
+  if (tv || around.app || BOT) { history.replaceState(null, '', '#' + s.id); return; }
+  const put = (to) => { history.replaceState(null, '', to); document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://rolledbytwo.github.io' + to); };
+  const own = (slug) => put(`${HOME}${slug}/${lang === 'en' ? '' : '?' + lang}`);
+  clearTimeout(settled); if (places1.get(s.id)) { own(places1.get(s.id)); return; }
+  put(`${HOME}${lang === 'en' ? '' : lang + '/'}#${s.id}`); if (places1.has(s.id) || SNAP) return;
+  settled = setTimeout(async () => {
+    try {
+      let slug = ''; for (const x of slugs(s)) { const r = await fetch(`${HOME}${x}/`); if (r.ok && (await r.text()).includes(`"${s.id}"`)) { slug = x; break; } }
+      places1.set(s.id, slug); if (slug && s.id === cur) own(slug);
+    } catch {}
+  }, 900);
+}
 function pick(id, tap) {
   const s = byId.get(id), same = id === cur; if (!s) return;
-  if (!same) { if (id !== keep.get('last')) { keep.set('lastAt', cur || tap ? Date.now() : 0); twin.soon(); } cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
+  if (!same) { if (id !== keep.get('last')) { keep.set('lastAt', cur || tap ? Date.now() : 0); twin.soon(); } cur = id; keep.set('last', id); address(s); }
   if (want && (!same || state === 'off' || state === 'dead')) began = Date.now(), sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
@@ -915,6 +943,10 @@ addEventListener('beforeinstallprompt', (e) => e.preventDefault()); // no banner
 let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
 async function open(id) {
+  if (id.startsWith('~')) { // an address whose page is gone, see 404.astro: looked up by the name in it
+    const slug = id.slice(1), words = slug.replace(/-[0-9a-f]{4}$/, '').replace(/-/g, ' '), all = await globe.search(words).catch(() => []), s = [...stations, ...all].find((x) => slugs(x).includes(slug)) ?? all[0];
+    if (!s) return; if (!byId.has(s.id)) byId.set(s.id, s); id = s.id;
+  }
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
   if (!byId.has(id)) $('note').textContent = t.gone; else if (id !== cur) pick(id);
 }
@@ -947,7 +979,7 @@ $('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone
 $('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2; if (!around.old) $('newer').remove();
 if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
-  const shared = location.hash, asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
+  const shared = location.hash, asked = location.hash.slice(1), h = byId.has(asked) || /^(w-[0-9a-f-]{36}|~[a-z0-9-]+)$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
   home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
   newcomer = land !== 'LT' && !h && !last;
   if (!newcomer) { pick(known ?? 'm1'); if (h === cur && h !== last) keep.set('lastAt', Date.now()); }
