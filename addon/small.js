@@ -138,5 +138,5 @@ for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['
 mine = now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.s)) now.s = null; drawMine();
 await Promise.race([document.fonts.load('850 40px "Anybody Variable"', 'Eteris'), new Promise((r) => setTimeout(r, 400))]);
 paint(); document.body.classList.add('ready'); document.fonts.ready.then(() => { shown = ''; paint(); });
-there = await back({ do: 'hello' }) ?? null; sift(); paint(); const playing = await wish({ do: 'hello' }, false); if (playing) take(playing); else chrome.runtime.sendMessage({ to: 'all', state: 'off', s: null }).catch(() => {}); // the button takes its own colours back
+there = await back({ do: 'hello' }) ?? null; sift(); paint(); const playing = await wish({ do: 'hello' }, false); if (playing) take(playing); else chrome.runtime.sendMessage({ to: 'all', state: 'off', s: mine.s, since: 0 }).catch(() => {}); // nobody else would tell the button
 share.look(0);

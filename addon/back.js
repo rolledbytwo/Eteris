@@ -22,8 +22,8 @@ const tell = (m) => { for (const p of site.keys()) send(p, m); }, send = (p, m) 
 const port = () => [...site].filter(([, x]) => runs(x)).sort((a, b) => b[1].since - a[1].since)[0]?.[0], there = () => site.get(port()) ?? null;
 const inform = async () => { mine ??= await wish({ do: 'hello' }, false) ?? null; chrome.runtime.sendMessage({ to: 'popup', there: there() }).catch(() => {}); dress(); };
 function dress() {
-  const m = runs(mine) ? mine : there() ?? mine ?? {}, on = m.s && runs(m), [bg, ink] = on ? [m.s.bg, m.s.ink] : ['#a63a33', '#fbeadd'];
-  chrome.action.setIcon({ imageData: { 16: icon(16, bg, ink), 32: icon(32, bg, ink) } });
+  const m = runs(mine) ? mine : there() ?? mine ?? {}, on = m.s && runs(m);
+  if (m.s) chrome.action.setIcon({ imageData: { 16: icon(16, m.s.bg, m.s.ink), 32: icon(32, m.s.bg, m.s.ink) } }); // also while it is silent, like the sign on the site
   chrome.action.setTitle({ title: on ? [m.s.name, m.song && `${m.song.title} · ${m.song.artist}`].filter(Boolean).join('\n') : hint() });
   chrome.action.setBadgeText({ text: m.state === 'dead' ? '!' : '' }); // with the player closed nothing else would say it
 }
@@ -41,6 +41,13 @@ chrome.runtime.onMessage.addListener((m, _, answer) => {
   if (on) tell({ now: { state: m.state, since: m.since }, ...(k !== was ? { playing: true, tuned: { s: m.s, at: m.at } } : {}) }); else tell({ now: { state: 'off', since: 0 } });
   was = k; dress();
 });
+// A page opened before the last update of the site does not say what it plays: it is loaded anew, by itself. At most once in ten minutes, should the site ever be the older one.
+async function renew(p) {
+  const box = await caches.open('renewed'), key = 'https://eteris.renewed/' + p.sender.tab?.id, at = await (await box.match(key))?.json(); if (!p.sender.tab || Date.now() - at < 600000) return false;
+  await box.put(key, Response.json(Date.now())); await chrome.tabs.reload(p.sender.tab.id).catch(() => {}); return true;
+}
+// A new day in the browser: the button in the colours of the station from last time
+chrome.runtime.onStartup.addListener(async () => { mine ??= await wish({ do: 'hello' }) ?? null; dress(); });
 chrome.runtime.onConnectExternal.addListener((p) => {
   if (!p.sender?.url?.startsWith('https://rolledbytwo.github.io/Eteris/')) { p.disconnect(); return; }
   site.set(p, { state: 'off', since: 0 }); p.onDisconnect.addListener(() => { site.delete(p); inform(); });
@@ -53,8 +60,8 @@ chrome.runtime.onConnectExternal.addListener((p) => {
         const r = await wish({ do: 'yield', since: x.since }, false); if (runs(r)) send(p, { now: { state: r.state, since: r.since }, tuned: { s: r.s, at: r.at } });
       }
       inform();
-    } else if (m.playing) await wish({ do: 'stop' }, false); // the site as it was before
-    if (m.hearts) { const r = await wish({ do: 'hearts', hearts: m.hearts, stations: m.stations, link: m.link, tuned: m.tuned }); if (r?.hearts) send(p, r); }
+    } else if (!m.now && (m.hearts || m.playing)) { if (await renew(p)) return; if (m.playing) await wish({ do: 'stop' }, false); }
+    if (m.hearts) { const r = await wish({ do: 'hearts', hearts: m.hearts, stations: m.stations, link: m.link, tuned: m.tuned }); if (r?.hearts) { mine ??= { ...r.now, s: r.tuned.s }; dress(); send(p, r); } }
   });
 });
 chrome.commands.onCommand.addListener((c) => { if (c === 'toggle' && port()) send(port(), { stop: true }); else wish({ do: c }); });
