@@ -29,7 +29,7 @@ import { arrows, stretch } from './face.js';
 import { keyIn, sharing } from './share.js';
 import { linking } from './link.js';
 import { beside, later, hearts, runs } from './beside.js';
-import { slugs } from './names.js';
+import { mark as numbered, slugs } from './names.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -357,20 +357,15 @@ function slim() {
 const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
 // The address says which station plays and in which language, so that copying it is enough. Popular stations have a page of their own
 // (src/build/named.js) that a chat reads the name and the picture from; the rest stand after the #, which chats never see.
-const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/'), BOT = /bot|crawl|spider|slurp|inspection|lighthouse/i.test(navigator.userAgent), places1 = new Map();
-let settled;
-function address(s) {
-  if (tv || around.app || BOT) { history.replaceState(null, '', '#' + s.id); return; }
-  const put = (to) => { history.replaceState(null, '', to); document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://rolledbytwo.github.io' + to); };
-  const own = (slug) => put(`${HOME}${slug}/${lang === 'en' ? '' : '?' + lang}`);
-  clearTimeout(settled); if (places1.get(s.id)) { own(places1.get(s.id)); return; }
-  put(`${HOME}${lang === 'en' ? '' : lang + '/'}#${s.id}`); if (places1.has(s.id) || SNAP) return;
-  settled = setTimeout(async () => {
-    try {
-      let slug = ''; for (const x of slugs(s)) { const r = await fetch(`${HOME}${x}/`); if (r.ok && (await r.text()).includes(`"${s.id}"`)) { slug = x; break; } }
-      places1.set(s.id, slug); if (slug && s.id === cur) own(slug);
-    } catch {}
-  }, 900);
+const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/'), BOT = /bot|crawl|spider|slurp|inspection|lighthouse/i.test(navigator.userAgent), OURS = new Set(stations.map((s) => s.id));
+let paged, asking; // which stations have a page: one small list, asked for once
+function address(s, tongue = lang) {
+  const plain = tv || around.app || BOT;
+  if (plain) { history.replaceState(null, '', HOME + (extra.has('tv') ? '?tv' : '') + '#' + s.id); return; }
+  const slug = slugs(s).find((x, n) => (OURS.has(s.id) && !n) || paged?.has(numbered(s.id, x)));
+  if (!slug && !paged && !SNAP) { asking ??= fetch(HOME + 'pages.bin').then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0)), () => new ArrayBuffer(0)).then((b) => { paged = new Set(new Uint32Array(b)); const now = byId.get(cur); if (now) address(now); }); return; }
+  const to = slug ? `${HOME}${slug}/${tongue === 'en' ? '' : '?' + tongue}` : `${HOME}${tongue === 'en' ? '' : tongue + '/'}#${s.id}`;
+  history.replaceState(null, '', to); document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://rolledbytwo.github.io' + to);
 }
 function pick(id, tap) {
   const s = byId.get(id), same = id === cur; if (!s) return;
@@ -673,7 +668,7 @@ for (const k of ['even', 'hiss']) { $(k).children[0].textContent = t[k]; $(k).ch
 for (const box of document.querySelectorAll('[data-tongue]')) { // shows the short code, lists the full names
   box.setAttribute('aria-label', t.tongue); box.title = t.tongue; box.nextSibling.textContent = lang.toUpperCase();
   box.append(...Object.entries(tongues).map(([k, own]) => make('option', own, { value: k, lang: k, selected: k === lang })));
-  box.onchange = () => { keep.set('lang', box.value); location.reload(); };
+  box.onchange = () => { keep.set('lang', box.value); const s = byId.get(cur); if (s) address(s, box.value); location.reload(); };
 }
 for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
 if (tv) { head = toprow(); slim(); }
@@ -967,7 +962,7 @@ handset.onBack(() => {
 });
 // There is one page, so the address keeps nothing but the station: anything after a question mark is read once and taken off.
 // Only ?tv stays, for a TV that does not say it is one, as it is needed after a refresh too.
-const extra = new URLSearchParams(location.search), byCar = extra.has('car');
+const extra = new URLSearchParams(window.came?.search ?? location.search), byCar = extra.has('car');
 const around = shell({ ua: navigator.userAgent, referrer: document.referrer }, apps.now);
 { const seat = tv ? 'tv' : /\b(Tesla|QtCarBrowser|Automotive|AAOS|MBUX)\b/i.test(navigator.userAgent) ? 'car' : !matchMedia('(pointer:coarse)').matches ? 'computer' : Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
   totals.did('device', seat); totals.did('language', lang); totals.did('app', around.app ? around.app + ' app' : matchMedia('(display-mode: standalone)').matches ? 'home screen' : 'website');
@@ -977,9 +972,9 @@ const around = shell({ ua: navigator.userAgent, referrer: document.referrer }, a
   setTimeout(() => totals.flush(), 6000); }
 $('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone)').matches;
 $('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2; if (!around.old) $('newer').remove();
-if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
+if (location.search && !window.came) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
-  const shared = location.hash, asked = location.hash.slice(1), h = byId.has(asked) || /^(w-[0-9a-f-]{36}|~[a-z0-9-]+)$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
+  const shared = window.came?.hash ?? location.hash, asked = shared.slice(1), h = byId.has(asked) || /^(w-[0-9a-f-]{36}|~[a-z0-9-]+)$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
   home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
   newcomer = land !== 'LT' && !h && !last;
   if (!newcomer) { pick(known ?? 'm1'); if (h === cur && h !== last) keep.set('lastAt', Date.now()); }

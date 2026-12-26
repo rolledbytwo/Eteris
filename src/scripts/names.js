@@ -19,3 +19,5 @@ export function slugs({ id, name }) {
   const own = s.length > 1 && s.replace(/-/g, '').length * 2 >= (name.match(/[\p{L}\p{N}]/gu) ?? []).length;
   return own ? [...(TAKEN.has(s) ? [] : [s]), `${s}-${tail}`] : [`radio-${id.replace(/^w-/, '').slice(0, 8)}`];
 }
+// One number for a station and its address. All of them together (pages.bin) tell the site which stations have a page, without asking for each.
+export function mark(id, slug) { let h = 2166136261; for (const c of `${id} ${slug}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }

@@ -16,8 +16,9 @@ async function world() {
 }
 async function gather() {
   const all = own.map(({ id, name, bg, ink }) => ({ id, name, bg, ink })), painted = (id, name) => { const [bg, ink] = paintOf(id.slice(2)); return { id, name, bg, ink }; };
-  for (const list of Object.values(moments)) for (const m of list) for (const s of m.stations ?? []) if (s.name && s.id.startsWith('w-')) all.push(painted(s.id, s.name));
-  for (const r of (await world()).filter((x) => !blocked(x)).map(mend)) { const name = nameOf(tidied(r)); if (name) all.push(painted('w-' + r.stationuuid, name)); }
+  const listed = new Map((await world()).filter((x) => !blocked(x)).map(mend).map((r) => ['w-' + r.stationuuid, nameOf(tidied(r))]));
+  for (const list of Object.values(moments)) for (const m of list) for (const s of m.stations ?? []) if (s.name && s.id.startsWith('w-')) all.push(painted(s.id, listed.get(s.id) || s.name));
+  for (const [id, name] of listed) if (name) all.push(painted(id, name));
   const took = new Map(), out = []; let pictures = 0;
   for (const s of all) {
     const slug = slugs(s).find((x) => !took.has(x) || took.get(x) === s.id); if (!slug || took.has(slug)) continue; took.set(slug, s.id);

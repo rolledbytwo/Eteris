@@ -108,3 +108,9 @@ test('a station has a readable name in an address', async () => {
   assert.deepEqual(slugs({ id, name: 'Радио Лента' }), ['radio-93dda347']); // letters an address would garble
   assert.deepEqual(slugs({ id, name: 'Share' }), ['share-93dd']); // a name the site needs itself
 });
+
+test('the list of stations with a page tells them apart', async () => {
+  const { mark } = await import(namesAt), all = new Set();
+  for (let i = 0; i < 12000; i++) all.add(mark(`w-${String(i).padStart(8, '0')}`, 'radio-' + i));
+  assert.ok(all.size > 11990); assert.notEqual(mark('m1', 'm-1'), mark('m1', 'm-1-m1'));
+});

@@ -16,6 +16,7 @@ const x = (f: number) => `--x:${+((f - 87) / 21).toFixed(5)}`;
 <title>Eteris: online radio for whatever you are doing</title>
 <meta name="claude:search" content="A Lithuanian online radio player. A calm station list with search, music types and the song playing now sits beside one coloured poster for the tuned station, with a woven sash pattern and an FM scale whose needle can be dragged. Has favourites, a skip-song button, heard songs and a sleep timer. Radijas internetu, FM radio player.">
 <meta name="description" content="Working out, cleaning, falling asleep? Tap it and the right radio plays. Online radio from the whole world, free. Radijas internetu pagal tai, ką veiki.">
+<script is:inline>/* led here from a station's own address: that one stays in the address bar */ try { const [hash, at] = JSON.parse(sessionStorage.getItem('eteris.at')); sessionStorage.removeItem('eteris.at'); if (hash && hash === location.hash) { window.came = { hash, search: location.search }; history.replaceState(null, '', at); } } catch (e) {}</script>
 <link rel="canonical" href="https://rolledbytwo.github.io/Eteris/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Eteris">
