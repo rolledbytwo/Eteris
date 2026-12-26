@@ -592,8 +592,13 @@ $('show').onclick = () => moving.close(); $('show').onpointerdown = null; $('sho
 let seenAt = 0; $('show').onpointermove = () => { $('show').classList.add('hand'); clearTimeout(seenAt); seenAt = setTimeout(() => $('show').classList.remove('hand'), 1500); };
 // A TV left alone while the radio plays goes there by itself, as a still picture can mark its screen.
 let quietAt = Date.now();
-for (const k of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(k, () => { quietAt = Date.now(); }, { capture: true, passive: true });
-if (tv) setInterval(() => { if (state === 'live' && !document.hidden && !document.querySelector('dialog[open]') && Date.now() - quietAt > 180000) enlarge(false); }, 5000);
+for (const k of ['keydown', 'pointerdown', 'wheel']) addEventListener(k, () => { quietAt = Date.now(); }, { capture: true, passive: true });
+// A remote on the sofa trembles, so only a move that gets somewhere counts.
+let lain = [0, 0]; addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - lain[0], e.clientY - lain[1]) < 24) return; lain = [e.clientX, e.clientY]; quietAt = Date.now(); }, { capture: true, passive: true });
+if (tv) setInterval(() => {
+  if (state !== 'live' || car || document.hidden || Date.now() - quietAt <= 180000 || document.querySelector('#show[open],#link[open]')) return; // a code may still be waiting for a phone
+  for (const d of document.querySelectorAll('dialog[open]')) d.close(); enlarge(false);
+}, 5000);
 
 /* Settings */
 const PRESETS = { flat: [0, 0, 0, 0, 0], bass: [7, 4, 0, 0, 1], voice: [-7, -3, 3, 5, 1], bright: [0, -1, 0, 4, 7], soft: [1, 1, 0, -4, -7], hall: [5, 2, -2, 2, 5] };
