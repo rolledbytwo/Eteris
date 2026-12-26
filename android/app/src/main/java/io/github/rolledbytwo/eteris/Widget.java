@@ -88,7 +88,7 @@ public class Widget extends AppWidgetProvider {
     v.setContentDescription(R.id.play, c.getString(on ? R.string.pause : R.string.play));
 
     // What there is no room for is left out, the words last.
-    int belt = tall ? (h >= 150 ? 34 : 17) : h >= 84 ? 17 : 0, line = belt > 0 ? 3 : 0;
+    int belt = tall ? (h >= 160 ? 34 : 17) : h >= 84 ? 17 : 0, line = belt > 0 ? 3 : 0;
     for (int id : new int[] {R.id.prev, R.id.next}) v.setViewVisibility(id, both ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.belt, belt == 17 ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.line, line > 0 ? View.VISIBLE : View.GONE); if (tall) v.setViewVisibility(R.id.belt2, belt == 34 ? View.VISIBLE : View.GONE);
     if (belt > 0) { cloth(c, v, belt == 34 ? R.id.belt2 : R.id.belt, belt(s.getString("cloth", ""), w + 80, belt, dp, ink), Math.max(1, Math.round(belt * dp / TILE)), p != null && p.playing); v.setInt(R.id.line, "setColorFilter", ink); }
@@ -184,8 +184,8 @@ public class Widget extends AppWidgetProvider {
       if (s > size * 1.12f) { size = s; best = l; }
     }
     if (best == null) best = split(name, 40);
-    size = Math.max(size * 0.98f, Math.min(12 * dp, room / 0.95f)); p.setTextSize(size); shape(p, 50, 850);
-    boolean by = false; if (out != null) for (String x : best) by |= ink(p, x).width() > W;
+    float fits = size * 0.98f; size = Math.max(fits, Math.min(12 * dp, room / 0.95f)); p.setTextSize(size); shape(p, 50, 850);
+    boolean by = out != null && fits < size - 0.01f; if (out != null) for (String x : best) by |= ink(p, x).width() > W;
     if (by) { best = split(name, 999); size = Math.min(room / (0.95f + (two && low(best) ? 0.14f : 0)), (tall ? 34 : 24) * dp); p.setTextSize(size); } // one line, and larger, as it may be as long as it likes
     else for (int i = 0; i < best.size(); i++) if (ink(p, best.get(i)).width() > W) best.set(i, TextUtils.ellipsize(best.get(i), p, W, TextUtils.TruncateAt.END).toString());
     int cap = Math.max(ink(p, "H").height(), -ink(p, best.get(0)).top); float under = two && low(best) ? size * 0.14f : 0, whole = cap + (best.size() - 1) * 0.92f * size + (two ? gap + small + under : 0), y = Math.max(0, (H - whole) / 2) + cap; if (tall) y = cap;
