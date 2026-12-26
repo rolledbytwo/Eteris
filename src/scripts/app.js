@@ -284,7 +284,7 @@ function seek(q) {
   };
   timer = setTimeout(go, 300);
 }
-$('q').oninput = view;
+$('q').oninput = () => { if (tv && /^tvtest$/i.test(query())) { $('q').value = ''; $('q').blur(); import('./probe.js').then((x) => x.open()); } view(); };
 $('q').onkeydown = (e) => {
   if (e.key !== 'Enter' && e.key !== 'Escape') return;
   const first = visible()[0]; $('q').blur();
