@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Long words on the small player: how far they go in one piece of their way, the longest way, and the margin they fade into. -->
+  <dimen name="piece">45dp</dimen>
+  <dimen name="way">1000dp</dimen>
+  <dimen name="way_back">-1000dp</dimen>
+  <dimen name="strip">2000dp</dimen>
+  <dimen name="fade">10dp</dimen>
+</resources>
