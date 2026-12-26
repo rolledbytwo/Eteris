@@ -4,7 +4,7 @@ export const ui = {
   play: '播放', stop: '停止', prev: '上一个电台', next: '下一个电台', fav: '收藏电台', favs: '收藏的电台', noFavs: '点一下电台旁的爱心，它就会出现在这里。', name: '你的名字', top: '听得最多', week: '本周', ever: '全部时间', noTop: '多听听，你最常听的电台会出现在这里。', noWeek: '本周还没有收听。', sum: (time, date) => `自${date}以来，你已收听 ${time}`, taste: '主要是', hour: '小时', local: '收藏和收听记录保存在此浏览器中。', wipe: '清除收听记录', sure: '确定清除？请再按一次', skip1: '随机', skip2: '电台', volume: '音量',
   dead: '这个电台没有响应', dead2: '换一个电台或重试', mute: '此预览没有声音', mute2: '在正式网站上，电台此刻正在播放', load: '正在寻找信号', lost: '信号中断，正在重新连接', touch: '点按任意位置开始收听', title: 'Eteris 电台',
   genres: '类型', every: '全部', moments: '你在做什么？', tab: '时刻', fold: '播放器大小', go: '或者去别处走走', nap1: '一小时后关闭',
-  share: '处处都是同样的收藏', share2: '手机、电脑、电视和汽车，无需账号', shareHow: '用另一台设备扫描，或在那里输入此代码：', shareOnly: '只共享收藏，每台设备仍各自播放。', shareType: '另一台设备上的代码', shareBad: '此代码已失效', shareOff: '目前无法连接，请重试。', shareN: '已关联的设备', shareWait: '正在等待另一台设备', shareLink: '复制链接', shareStop: '在此设备上停止', shareAsk: '来自另一台设备的收藏', shareSame: '保持一致', shareSame2: '在一台设备上点的爱心，其他设备也会显示', shareOnce: '只复制一次', shareOnce2: '之后每台设备各用各的', shareDone: '完成', oneClick: '单击即可播放和暂停', oneClick2: '此时双击打开此播放器',
+  share: '处处都是同样的收藏', share2: '手机、电脑、电视和汽车，无需账号', shareHow: '用另一台设备扫描，或在那里输入此代码：', shareOnly: '只共享收藏，每台设备仍各自播放。', shareType: '另一台设备上的代码', shareBad: '此代码已失效', shareOff: '目前无法连接，请重试。', shareN: '已关联的设备', shareWait: '正在等待另一台设备', shareLink: '复制链接', shareStop: '在此设备上停止', shareAsk: '来自另一台设备的收藏', shareSame: '保持一致', shareSame2: '在一台设备上点的爱心，其他设备也会显示', shareOnce: '只复制一次', shareOnce2: '之后每台设备各用各的', shareDone: '完成', oneClick: '单击图标播放或停止，双击打开此播放器',
   addon: '一键收听全世界的电台，不用打开网页也能继续播放。', addonKey: '播放或停止',
   pin: '放到主屏幕', pin2: '主屏幕上的小播放器',
   app: '下载应用', newer: '应用有新版本了', newer2: '下载', app2: '适用于手机和电脑，隐藏后仍继续播放',

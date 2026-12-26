@@ -37,7 +37,7 @@ const take = (x) => { if (x?.state) { now = x; paint(); } };
 chrome.runtime.onMessage.addListener((m) => { if (m?.to === 'all') take(m); });
 const ask = async (m) => take(await wish(m));
 function pick(s, queue, of = null, spare = 0) {
-  moment = of; keep.set('moment', of); keep.set('queue', queue); now = { s, state: 'load', song: null }; paint(); ask({ do: 'pick', s, queue, spare });
+  played(); moment = of; keep.set('moment', of); keep.set('queue', queue); now = { s, state: 'load', song: null }; paint(); ask({ do: 'pick', s, queue, spare });
 }
 const toggle = () => { if (!now.s) { enter(moments.do[0]); return; } now = { ...now, state: on() ? 'off' : 'load' }; paint(); ask({ do: now.state === 'load' ? 'play' : 'stop' }); };
 const hop = (by) => { if (keep.get('queue', []).length) ask({ do: by }); };
@@ -71,12 +71,9 @@ const share = sharing(keep, () => favs.map((s) => s.id), async (on, off) => {
 });
 $('same').textContent = t.share; $('same').onclick = async () => { $('same').disabled = true; try { const key = await share.open(); chrome.tabs.create({ url: LINK + key }); window.close(); } catch { $('note').textContent = t.shareOff; $('same').disabled = false; } };
 
-/* What a click on the button does */
-{ const [b, small] = $('one').children; b.textContent = t.oneClick; small.textContent = t.oneClick2; }
-const picked = (await chrome.storage.local.get('oneClick')).oneClick; $('one').setAttribute('aria-checked', picked === true);
-// Right under the search until it was tried, or seen a few times: at the bottom nobody finds it. After that it keeps out of the way down there.
-if (picked === undefined && keep.get('oneSeen', 0) < 8) { keep.set('oneSeen', keep.get('oneSeen', 0) + 1); document.querySelector('main header').after($('one')); }
-$('one').onclick = () => { const on = $('one').getAttribute('aria-checked') !== 'true'; $('one').setAttribute('aria-checked', on); chrome.storage.local.set({ oneClick: on }); };
+/* What a click on the button does. Said right under the search the first few times, after that at the bottom */
+$('one').textContent = t.oneClick; { const n = keep.get('oneSeen', 0); if (n < 6) { keep.set('oneSeen', n + 1); document.querySelector('main header').after($('one')); } }
+const played = () => caches.open('played').catch(() => {}); if (keep.get('last', null)) played(); // tells the button that a click can play
 
 /* Moments, picked by hand in data/moments.json */
 const pools = {}, pool = (box) => (pools[box] ??= globe.some([...new Set(moments[box].flatMap((m) => m.stations.map((x) => x.id)))].filter((id) => id.startsWith('w-'))).catch((e) => { delete pools[box]; throw e; }));
