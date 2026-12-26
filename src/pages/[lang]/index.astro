@@ -1,0 +1,30 @@
+---
+// …/Eteris/lt/ and so on: the same site, but a shared link shows its picture in that language. Chat apps never say what language the reader has.
+import share from '../../data/share.json';
+export const getStaticPaths = () => Object.keys(share).map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params, x = share[lang], base = import.meta.env.BASE_URL.replace(/\/?$/, '/'), site = 'https://rolledbytwo.github.io/Eteris/';
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<meta name="robots" content="noindex" />
+<title>Eteris</title>
+<meta name="description" content={x.text} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Eteris" />
+<meta property="og:url" content={`${site}${lang}/`} />
+<meta property="og:title" content="Eteris" />
+<meta property="og:description" content={x.text} />
+<meta property="og:image" content={`${site}share/${lang}.png`} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={`Eteris. ${x.ask} ${x.say}`} />
+<meta name="twitter:card" content="summary_large_image" />
+<script is:inline define:vars={{ base, lang }}>try { if (!localStorage.getItem('eteris.lang')) localStorage.setItem('eteris.lang', JSON.stringify(lang)); } catch {} location.replace(base + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content={`0;url=${base}`} /></noscript>
+<style>body{margin:0;background:#f1f1ed;color:#181815;font:700 20px sans-serif}a{display:block;padding:24px;color:inherit}@media(prefers-color-scheme:dark){body{background:#181815;color:#f1f1ed}}</style>
+</head>
+<body><noscript><a href={base}>Eteris</a></noscript></body>
+</html>

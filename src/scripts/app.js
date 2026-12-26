@@ -69,7 +69,8 @@ const side = (s) => ((landOf(s) || globe.OTHER) !== land ? where(s) : freq(s) ? 
 
 /* Words */
 function speak() {
-  document.title = t.title; $('tuner').setAttribute('aria-label', t.tuned); $('kinds').setAttribute('aria-label', t.kinds);
+  document.title = t.title; if (lang !== 'en') document.querySelector('link[rel=canonical]')?.setAttribute('href', `https://rolledbytwo.github.io/Eteris/${lang}/`); // what a phone's share button sends: the picture is in this language
+  $('tuner').setAttribute('aria-label', t.tuned); $('kinds').setAttribute('aria-label', t.kinds);
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard);
