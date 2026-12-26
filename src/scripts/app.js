@@ -13,7 +13,7 @@ import { onNow } from '../data/shows.js';
 import * as moving from './show.js';
 import * as sheet from './sheet.js';
 import * as globe from './world.js';
-import { called, decimal, here, lang, phrase, short, t, tongues } from './words.js';
+import { called, decimal, here, lang, phrase, short, swap, t, tongues } from './words.js';
 import { blockedKept } from '../data/blocked.js';
 import moments from '../data/moments.json';
 import families from '../data/styles.json';
@@ -64,11 +64,22 @@ const shows = {}, showOf = (id) => (shows[id]?.until > Date.now() ? shows[id] : 
 let list = [], far = [], ranks = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
 const cityOf = (s) => Object.keys(CITIES).find((c) => s.fm[c]); // our stations have a frequency per city: the largest city with one speaks for them
 const freq = (s) => (s.cc === undefined ? s.fm[cityOf(s)] : s.mhz) || 0, landOf = (s) => s.cc ?? 'LT';
-const about = (s) => (lang !== 'lt' && s.en ? phrase(s.en) : s.about);
+const about = (s) => (s.of ? called(s.of) : s.bare ? t.radio : lang !== 'lt' && s.en ? phrase(s.en) : s.about);
 const where = (s) => globe.landName(landOf(s)) || t.world;
 const side = (s) => ((landOf(s) || globe.OTHER) !== land ? where(s) : freq(s) ? mhz(freq(s)) : '');
 
-/* Words */
+/* Words. The language changes while the radio plays on, so every place that says something is kept in `says` and says it again. */
+const says = [], words = (f) => { says.push(f); f(); };
+async function speakIn(to) {
+  if (to !== lang) try { if (!(await swap(to))) return; keep.set('lang', to); } catch { say(t.off); }
+  for (const b of document.querySelectorAll('[data-tongue]')) b.value = lang;
+  if (lang !== to) return;
+  globe.speaks(); for (const f of says) f(); speak(); link.words(); places();
+  drawMoments(); drawFamilies(); $('styles').dataset.of = ''; showMoment();
+  if ($('note').textContent || !$('near').hidden || !$('world').hidden) view();
+  for (const h of document.querySelectorAll('main .heart')) h.setAttribute('aria-label', `${t.fav}: ${byId.get(h.previousElementSibling.dataset.id)?.name}`);
+  if ($('cast').title) casting(device); allowed(); napSaid(); unsure(); past(); profile(); roads(); looks(); fill(); paint(); const s = byId.get(cur); if (s) address(s);
+}
 function speak() {
   document.title = t.title;
   $('tuner').setAttribute('aria-label', t.tuned); $('kinds').setAttribute('aria-label', t.kinds);
@@ -79,8 +90,9 @@ function speak() {
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
   const names = { do: t.tab, all: t.all, mine: t.mine, styles: t.genres, ...Object.fromEntries(kinds.map((k) => [k.id, called(k)])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
-  snug(); addEventListener('resize', snug); document.fonts?.ready.then(snug);
+  head?.words(); snug(); document.fonts?.ready.then(snug);
 }
+addEventListener('resize', snug);
 // On computers all the tabs show at once. In languages with long words they get narrower letters, so that they stay on one line.
 function snug() { const n = $('kinds'); n.classList.remove('snug'); n.style.fontStretch = ''; if (innerWidth < 900 || n.offsetHeight <= 60) return; n.classList.add('snug'); for (const w of [84, 78, 72, 66, 60, 56]) { n.style.fontStretch = w + '%'; if (n.offsetHeight <= 60) return; } }
 
@@ -133,7 +145,7 @@ const spun = (l, n) => [...l.slice(n % l.length), ...l.slice(0, n % l.length)];
 async function stationsOf(m) {
   const own = (x) => !x.id.startsWith('w-'), known = new Map(m.stations.map((x) => [x.id, x])); // Lithuanian ones first only in Lithuania
   const ids = (gems(m) ? spun(m.stations, Math.max(0, m.stations.findIndex((x) => x.id === keep.get('lastIn', {})[m.id]))) : [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b)))).map((x) => x.id);
-  const got = learn((await pool(boxOf(m))).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x.en ? called(x) : s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
+  const got = learn((await pool(boxOf(m))).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, ...(x.en ? { of: { en: x.en, lt: x.lt }, bare: false } : {}), ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
   const has = new Map([...stations, ...got].map((s) => [s.id, s]));
   return ids.map((id) => has.get(id)).filter(Boolean);
 }
@@ -339,7 +351,9 @@ async function settle(auto) {
   if (cur) { stops(); paint(); }
 }
 $('place').onchange = () => { $('q').value = ''; if (kind === 'mine' || kind === 'do' || kind === 'styles') { kind = 'all'; family = null; } setPlace($('place').value); };
-function places(codes = []) {
+let lands = [];
+function places(codes = lands) {
+  lands = codes;
   const now = land || 'world', all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
   all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
   $('place').replaceChildren(make('option', t.world, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER }));
@@ -359,12 +373,12 @@ const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"
 // (src/build/named.js) that a chat reads the name and the picture from; the rest stand after the #, which chats never see.
 const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/'), BOT = /bot|crawl|spider|slurp|inspection|lighthouse/i.test(navigator.userAgent), OURS = new Set(stations.map((s) => s.id));
 let paged, asking; // which stations have a page: one small list, asked for once
-function address(s, tongue = lang) {
+function address(s) {
   const plain = tv || around.app || BOT;
   if (plain) { history.replaceState(null, '', HOME + (extra.has('tv') ? '?tv' : '') + '#' + s.id); return; }
   const slug = slugs(s).find((x, n) => (OURS.has(s.id) && !n) || paged?.has(numbered(s.id, x)));
   if (!slug && !paged && !SNAP) { asking ??= fetch(HOME + 'pages.bin').then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0)), () => new ArrayBuffer(0)).then((b) => { paged = new Set(new Uint32Array(b)); const now = byId.get(cur); if (now) address(now); }); return; }
-  const to = slug ? `${HOME}${slug}/${tongue === 'en' ? '' : '?' + tongue}` : `${HOME}${tongue === 'en' ? '' : tongue + '/'}#${s.id}`;
+  const to = slug ? `${HOME}${slug}/${lang === 'en' ? '' : '?' + lang}` : `${HOME}${lang === 'en' ? '' : lang + '/'}#${s.id}`;
   history.replaceState(null, '', to); document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://rolledbytwo.github.io' + to);
 }
 function pick(id, tap) {
@@ -415,8 +429,8 @@ function cover(s) {
 let told2, telling;
 function say(words) { clearTimeout(telling); telling = setTimeout(() => { if (told2 !== words) $('say').textContent = told2 = words; }, 400); }
 /* Finding a song elsewhere */
-const finder = make('button', t.seek, { className: 'seek', title: t.seekSong, onclick: () => songs[cur] && hunt(songs[cur], finder) });
-finder.setAttribute('aria-label', t.seekSong); finder.setAttribute('aria-haspopup', 'dialog');
+const finder = make('button', '', { className: 'seek', onclick: () => songs[cur] && hunt(songs[cur], finder) });
+words(() => { finder.textContent = t.seek; finder.title = t.seekSong; finder.setAttribute('aria-label', t.seekSong); }); finder.setAttribute('aria-haspopup', 'dialog');
 function hunt(g, from) {
   const d = $('seek'), [title, artist] = $('seek-h').children, name = `${g.artist} ${g.title}`;
   title.textContent = g.title; artist.textContent = g.artist; $('copy').textContent = t.copy; $('copy').hidden = tv || !navigator.clipboard;
@@ -510,13 +524,13 @@ function draw() {
   want = true; pick(id); deal();
 }
 for (const b of [$('skip'), $('dice')]) { b.onclick = () => { spare = 4; lucky = true; draw(); }; b.onpointerenter = b.onfocus = deal; }
-$('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`);
+words(() => { $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`); });
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
 // On a phone the player is pulled up from a bar as far as wanted (see sheet.js).
-$('fold').setAttribute('aria-label', t.fold);
+words(() => $('fold').setAttribute('aria-label', t.fold));
 sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } });
-for (const [k, n] of [['play', t.play], ['next', t.next]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n);
+words(() => { for (const k of ['play', 'next']) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', t[k]); });
 $('tuner').onclick = (e) => { if (sheet.tapped(e)) return; if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 // The rows in view are tried quietly, so that silent ones can be kept out of the way. Not on a TV, which may own a single player.
@@ -562,8 +576,9 @@ const twin = beside({ book: ledger, link: () => share.link, stations: () => [...
   heed(yes) { if (yes === yonder) return; yonder = yes; looks(); line(); },
   tuned: () => ({ s: byId.get(cur), at: keep.get('lastAt', 0) }), tune(x) { if (!cur || !later(x, keep.get('lastAt', 0)) || blockedKept(x.s)) return; learn([x.s]); pick(x.s.id); keep.set('lastAt', Math.min(x.at, Date.now())); },
   take(list, on, off) { learn(list.filter((s) => s && typeof s.name === 'string' && Array.isArray(s.streams) && !blockedKept(s))); takeFavs(on, off).then(() => { for (const id of on) if (favs.has(id)) share.mark(id, true); for (const id of off) share.mark(id, false); }); } });
-const link = linking({ t, share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
-{ const [x, y] = $('share').lastElementChild.children; x.textContent = t.share; y.textContent = t.share2; $('share').onclick = () => { $('set').close(); link.give(); }; }
+const link = linking({ share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
+const pair = (id, a, b) => words(() => { const [x, y] = $(id).lastElementChild.children; x.textContent = t[a]; y.textContent = t[b]; }); // a setting: its name and what it does
+pair('share', 'share', 'share2'); $('share').onclick = () => { $('set').close(); link.give(); };
 document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => document.hidden || share.look(280e3), 300e3);
 function linked(hash) { const key = keyIn(hash); if (!key) return false; history.replaceState(null, '', location.pathname + location.search); link.got(key); return true; }
 function knob(v) { $('vol').value = v; $('vol').style.setProperty('--v', $('vol').value); }
@@ -604,11 +619,11 @@ function drive(yes, auto) {
   shade(); roads(); stayAwake();
 }
 function shade() { document.documentElement.classList.toggle('night', car && night); document.documentElement.classList.toggle('day', car && !night); $('night').setAttribute('aria-pressed', night); if (cur) paint(); }
-$('night').onclick = () => { night = !night; shade(); }; $('night').setAttribute('aria-label', t.night);
-$('leave').onclick = () => { kind = left; left = 'all'; drive(false); view(); if (cur) reveal(); }; $('leave').setAttribute('aria-label', t.leave);
+$('night').onclick = () => { night = !night; shade(); }; words(() => $('night').setAttribute('aria-label', t.night));
+$('leave').onclick = () => { kind = left; left = 'all'; drive(false); view(); if (cur) reveal(); }; words(() => $('leave').setAttribute('aria-label', t.leave));
 $('car').onclick = () => { $('set').close(); drive(true); };
-{ const [b, small] = $('car').lastElementChild.children; b.textContent = t.car; small.textContent = t.car2; }
-for (const b of document.querySelectorAll('[data-road]')) { b.textContent = b.dataset.road === 'mine' ? t.mine : t.all; b.onclick = () => { way = b.dataset.road; roads(); }; }
+pair('car', 'car', 'car2');
+for (const b of document.querySelectorAll('[data-road]')) { words(() => { b.textContent = b.dataset.road === 'mine' ? t.mine : t.all; }); b.onclick = () => { way = b.dataset.road; roads(); }; }
 
 /* Full screen */
 const picture = () => {
@@ -618,9 +633,8 @@ const picture = () => {
 };
 function enlarge(full) { if (!cur || car) return; $('set').close(); moving.open(picture(), full, () => { stayAwake(); quietAt = Date.now(); }).then(stayAwake); }
 for (const b of document.querySelectorAll('[data-full]')) { b.onclick = () => enlarge(true); }
-$('wide').setAttribute('aria-label', t.full); $('wide').title = t.full;
-{ const [b, small] = $('full').lastElementChild.children; b.textContent = t.full; small.textContent = t.full2; }
-$('show').onclick = () => moving.close(); $('show').onpointerdown = null; $('show').setAttribute('aria-label', t.full);
+words(() => { $('wide').setAttribute('aria-label', t.full); $('wide').title = t.full; }); pair('full', 'full', 'full2');
+$('show').onclick = () => moving.close(); $('show').onpointerdown = null; words(() => $('show').setAttribute('aria-label', t.full));
 let seenAt = 0; $('show').onpointermove = () => { $('show').classList.add('hand'); clearTimeout(seenAt); seenAt = setTimeout(() => $('show').classList.remove('hand'), 1500); };
 // A TV left alone while the radio plays goes there by itself, as a still picture can mark its screen.
 let quietAt = Date.now();
@@ -661,29 +675,31 @@ faders.forEach((f, i) => {
   cloth.onpointerdown = (e) => { e.preventDefault(); cloth.setPointerCapture(e.pointerId); at(e); };
   cloth.onpointermove = (e) => { if (cloth.hasPointerCapture(e.pointerId)) at(e); };
   f.onclick = (e) => e.preventDefault(); f.children[2].oninput = (e) => put(+e.target.value);
-  f.children[2].setAttribute('aria-label', t.bands[i]); f.children[3].textContent = t.bands[i];
+  words(() => { f.children[2].setAttribute('aria-label', t.bands[i]); f.children[3].textContent = t.bands[i]; });
 });
-for (const b of document.querySelectorAll('[data-preset]')) { b.textContent = t.presets[b.dataset.preset]; b.onclick = () => tuneTo({ gains: [...PRESETS[b.dataset.preset]] }); }
-for (const k of ['even', 'hiss']) { $(k).children[0].textContent = t[k]; $(k).children[1].textContent = t[k + '2']; $(k).onclick = () => tuneTo({ [k]: !fx[k] }); }
+for (const b of document.querySelectorAll('[data-preset]')) { words(() => { b.textContent = t.presets[b.dataset.preset]; }); b.onclick = () => tuneTo({ gains: [...PRESETS[b.dataset.preset]] }); }
+for (const k of ['even', 'hiss']) { words(() => { $(k).children[0].textContent = t[k]; $(k).children[1].textContent = t[k + '2']; }); $(k).onclick = () => tuneTo({ [k]: !fx[k] }); }
 for (const box of document.querySelectorAll('[data-tongue]')) { // shows the short code, lists the full names
-  box.setAttribute('aria-label', t.tongue); box.title = t.tongue; box.nextSibling.textContent = lang.toUpperCase();
+  const code = box.nextSibling; words(() => { box.setAttribute('aria-label', t.tongue); box.title = t.tongue; code.textContent = lang.toUpperCase(); });
   box.append(...Object.entries(tongues).map(([k, own]) => make('option', own, { value: k, lang: k, selected: k === lang })));
-  box.onchange = () => { keep.set('lang', box.value); const s = byId.get(cur); if (s) address(s, box.value); location.reload(); };
+  box.onchange = () => speakIn(box.value);
 }
-for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
+for (const b of document.querySelectorAll('[data-set]')) { words(() => { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; }); b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
 if (tv) { head = toprow(); slim(); }
-$('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('set-x').setAttribute('aria-label', t.close); $('set-x').onclick = () => $('set').close();
+words(() => { $('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('set-x').setAttribute('aria-label', t.close); }); $('set-x').onclick = () => $('set').close();
 
-let nap = 0, napTimer;
+let nap = 0, napEnd = 0, napTimer;
 const clock = (at) => new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
-const naps = document.querySelectorAll('[data-nap]'), napText = { 0: t.never, 60: t.hour1, 120: t.hour2 };
+const naps = document.querySelectorAll('[data-nap]');
 $('sleep').onclick = () => { for (const b of naps) b.setAttribute('aria-pressed', nap === +b.dataset.nap); $('nap').showModal(); };
-for (const b of naps) { b.textContent = napText[b.dataset.nap] ?? `${b.dataset.nap} ${t.minutes}`; b.onclick = () => { setNap(+b.dataset.nap); $('nap').close(); }; }
-$('nap-h').textContent = t.napH; $('nap-p').textContent = t.napP;
+for (const b of naps) { words(() => { b.textContent = { 0: t.never, 60: t.hour1, 120: t.hour2 }[b.dataset.nap] ?? `${b.dataset.nap} ${t.minutes}`; }); b.onclick = () => { setNap(+b.dataset.nap); $('nap').close(); }; }
+words(() => { $('nap-h').textContent = t.napH; $('nap-p').textContent = t.napP; });
+function napSaid() {
+  const x = nap ? `${t.ends} ${clock(napEnd)}` : t.napOff; $('sleep').lastElementChild.textContent = x;
+  $('sleep').setAttribute('aria-label', nap ? x : `${x} ${t.napH}`); $('sleep').title = t.napH;
+}
 function setNap(m) {
-  nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
-  $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.napOff;
-  $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : `${t.napOff} ${t.napH}`); $('sleep').title = t.napH;
+  nap = m; clearInterval(napTimer); const end = (napEnd = Date.now() + m * 60000); napSaid();
   if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); if (yonder) twin.rest(); tally(); sound.stop(); setNap(0); } }, 1000);
 }
 // A station that fails is looked for at its other addresses before it is called silent.
@@ -933,7 +949,7 @@ addEventListener('keydown', (e) => {
   if ((e.key === 'F5' && !e.ctrlKey && !e.metaKey) || (e.code === 'KeyR' && e.ctrlKey !== e.metaKey)) { e.preventDefault(); location.reload(); }
 });
 // The download page opens beside the radio, so the sound goes on. Not offered inside the app itself, nor on a TV.
-$('app-in').lastElementChild.children[0].textContent = t.app; $('app-in').lastElementChild.children[1].textContent = t.app2;
+pair('app-in', 'app', 'app2');
 addEventListener('beforeinstallprompt', (e) => e.preventDefault()); // no banner over the radio
 let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
@@ -949,7 +965,7 @@ moment = Object.values(moments).flat().find((m) => m.id === keep.get('moment')) 
 for (const x of Object.keys(moments)) pool(x).catch(() => {});
 new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header'));
 addEventListener('hashchange', () => linked(location.hash) || open(location.hash.slice(1)));
-handset.onCan((what) => { if (what !== 'pin') return; const [b, small] = $('pin').lastElementChild.children; b.textContent = t.pin; small.textContent = t.pin2; $('pin').hidden = false; $('pin').onclick = () => { $('set').close(); handset.pin(); }; });
+handset.onCan((what) => { if (what !== 'pin') return; pair('pin', 'pin', 'pin2'); $('pin').hidden = false; $('pin').onclick = () => { $('set').close(); handset.pin(); }; });
 handset.onOpen((u) => { if (linked(u.hash)) return; if (u.hash.length > 1) { want = true; open(u.hash.slice(1)); } if (u.searchParams.has('car')) drive(true); });
 // The phone's back button closes what is open, one thing at a time. With nothing left the app steps aside.
 handset.onBack(() => {
@@ -971,7 +987,7 @@ const around = shell({ ua: navigator.userAgent, referrer: document.referrer }, a
   document.addEventListener('input', (e) => { const k = e.target.id === 'q' ? 'search' : e.target.id === 'place' ? 'country' : e.target.closest?.('#eq') ? 'equalizer' : e.target.dataset?.tongue !== undefined ? 'language' : ''; if (k) totals.did('feature', k); }, true);
   setTimeout(() => totals.flush(), 6000); }
 $('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone)').matches;
-$('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2; if (!around.old) $('newer').remove();
+$('newer').hidden = !around.old; const newer = $('newer'); words(() => { newer.children[1].textContent = t.newer; newer.children[2].textContent = t.newer2; }); if (!around.old) newer.remove();
 if (location.search && !window.came) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
   const shared = window.came?.hash ?? location.hash, asked = shared.slice(1), h = byId.has(asked) || /^(w-[0-9a-f-]{36}|~[a-z0-9-]+)$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));

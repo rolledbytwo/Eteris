@@ -9,13 +9,15 @@ import { nameOf, paintOf, plain, tidied } from './names.js';
 const HOSTS = ['de1', 'fi1'];
 const GONE = new Set('DD FX SU TP YU ZR CS BU AN NT UK EU UN EZ ZZ QO XA XB'.split(' ')); // old or special codes
 const namesIn = (l) => new Intl.DisplayNames(l, { type: 'region' });
-const named = namesIn(lang);
+let named;
 export const OTHER = 'XX'; // stations nobody knows the country of
 export const landName = (c) => { if (c === OTHER) return t.other; try { return named.of(c); } catch { return c; } };
 export { plain };
-const codes = [];
-for (const l of new Set(['lt', 'en', lang])) { const n = namesIn(l);
-  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b), x = n.of(c); if (x && x !== c && !GONE.has(c)) codes.push([plain(x), c]); } }
+const codes = [], knows = new Set();
+// Names of countries in the language of the page, once more after it changes.
+export function speaks() { named = namesIn(lang); for (const l of ['lt', 'en', lang]) { if (knows.has(l)) continue; knows.add(l); const n = namesIn(l);
+  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b), x = n.of(c); if (x && x !== c && !GONE.has(c)) codes.push([plain(x), c]); } } }
+speaks();
 const ALSO = { anglija: 'GB', britanija: 'GB', england: 'GB', scotland: 'GB', skotija: 'GB', uk: 'GB', jk: 'GB', olandija: 'NL', holland: 'NL', koreja: 'KR', korea: 'KR', amerika: 'US', america: 'US', usa: 'US', jav: 'US', cekija: 'CZ', czechia: 'CZ', turkey: 'TR', turkija: 'TR', emyratai: 'AE' };
 for (const [n, c] of Object.entries(ALSO)) codes.push([n, c]);
 const root = (w) => w.replace(/(ijoje|ijos|ijoj|ijai|ija|oje|os|oj|ai|a)$/, '');

@@ -1,14 +1,18 @@
 // The window for sharing favourites: a square to scan and a code to type, and on the other side the question what to do with them.
 import { LINK } from './share.js';
+import { t } from './words.js';
 const $ = (id) => document.getElementById(id);
-export function linking({ t, share, know, add, tv }) {
+export function linking({ share, know, add, tv }) {
   const d = $('link'); let turn = 0, beat, asked = null, ready = 0;
   const tell = (x) => { $('link-n').textContent = x; };
   const count = () => { $('link-stop').hidden = share.n < 2; tell(share.n > 1 ? `${t.shareN}: ${share.n}` : t.shareWait); };
   const side = (got) => { $('give').hidden = !!got; $('got').hidden = !got; if (!d.open) { d.showModal(); d.scrollTop = 0; } };
+  const words = () => { // said again when the language changes
   for (const [id, x] of [['link-h', t.share], ['link-p', t.shareHow], ['link-o', t.shareOnly], ['link-l', t.shareType], ['link-copy', t.shareLink], ['link-stop', t.shareStop], ['got-h', t.shareAsk], ['got-no', t.close]]) $(id).textContent = x;
   for (const [id, a, b] of [['got-same', t.shareSame, t.shareSame2], ['got-once', t.shareOnce, t.shareOnce2]]) $(id).replaceChildren(...[['b', a], ['small', b]].map(([k, x]) => Object.assign(document.createElement(k), { textContent: x })));
-  $('link-x').setAttribute('aria-label', t.close); $('link-x').onclick = $('got-no').onclick = () => d.close();
+  $('link-x').setAttribute('aria-label', t.close);
+  };
+  words(); $('link-x').onclick = $('got-no').onclick = () => d.close();
 
   async function give(again) {
     const me = ++turn; clearInterval(beat); side(false); if (!again) $('link-in').value = ''; $('qr').innerHTML = ''; $('link-code').textContent = ''; $('link-copy').hidden = true; $('link-copy').textContent = t.shareLink; $('link-stop').hidden = true; tell(t.busy);
@@ -34,5 +38,5 @@ export function linking({ t, share, know, add, tv }) {
   };
   $('link-stop').onclick = async () => { turn++; await share.leave(); d.close(); };
   d.addEventListener('close', () => { if (d.open) return; /* opened again already, for something else */ turn++; clearInterval(beat); });
-  return { give, got };
+  return { give, got, words };
 }

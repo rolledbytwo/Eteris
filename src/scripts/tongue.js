@@ -11,8 +11,12 @@ export const here = Object.keys(zones).find((c) => zones[c].split(' ').includes(
 const own = (navigator.language ?? '').split('-')[0].toLowerCase();
 // A shared link carries the language of the one who sent it. It counts for those who have not picked one.
 const sent = Object.keys(tongues).find((k) => new URLSearchParams(window.came?.search ?? location.search).has(k));
-export const lang = tongues[saved] ? saved : sent ? sent : here === 'LT' ? 'lt' : tongues[own] ? own : 'en';
+export let lang = tongues[saved] ? saved : sent ? sent : here === 'LT' ? 'lt' : tongues[own] ? own : 'en';
 export const book = {};
 const files = import.meta.glob(['../lang/*.js', '!../lang/en.js']);
 // English is always at hand, for when the file of another language does not arrive.
-export const ready = (lang === 'en' ? Promise.resolve(en) : files[`../lang/${lang}.js`]()).catch(() => en).then((x) => Object.assign(book, x));
+const file = (l) => (l === 'en' ? Promise.resolve(en) : files[`../lang/${l}.js`]());
+export const ready = file(lang).catch(() => en).then((x) => Object.assign(book, x));
+// Another one while the page is open. The last one asked for wins.
+let asked;
+export async function turn(to) { asked = to; const x = await file(to); if (asked !== to) return false; Object.assign(book, x); lang = to; return true; }
