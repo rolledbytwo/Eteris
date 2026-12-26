@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="car">車モード</string>
+  <string name="car">カーモード</string>
   <string name="radio">ラジオ</string>
   <string name="play">再生</string>
   <string name="pause">停止</string>

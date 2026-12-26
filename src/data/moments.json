@@ -148,19 +148,19 @@
     {"id": "w-13ff3a2c-0b64-4298-9247-3a6aa52dee41", "name": "Dr. Dick’s Dub Shack", "en": "Dub from Bermuda", "lt": "Dub iš Bermudų"},
     {"id": "w-c10e86ae-c8e6-43e9-9737-73c0a629d375", "name": "Ancient FM", "en": "Medieval and Renaissance music", "lt": "Viduramžių ir Renesanso muzika"},
     {"id": "w-f040eba8-1cef-45e7-a20d-8134bb5ea7e8", "name": "Mutant Radio", "en": "From an old power station in Tbilisi", "lt": "Iš senos Tbilisio elektrinės"},
-    {"id": "w-21fece77-9763-4223-8f01-358adbddeac7", "name": "Nonstop Casiopea", "en": "Japanese jazz fusion, day and night", "lt": "Japonų džiazo fusion dieną naktį"},
+    {"id": "w-21fece77-9763-4223-8f01-358adbddeac7", "name": "Nonstop Casiopea", "en": "Japanese jazz fusion, day and night", "lt": "Japoniškas jazz fusion visą parą"},
     {"id": "w-a96e06f8-4d64-11ea-b877-52543be04c81", "name": "CeltCast", "en": "Viking and Celtic folk", "lt": "Vikingų ir keltų folkas"},
     {"id": "w-5f81d47e-ada0-4421-a65d-c3667b086034", "name": "Alefa Music", "en": "Dance music from Madagascar", "lt": "Madagaskaro šokių muzika"},
     {"id": "w-82ee5e84-415f-4064-ac99-06dbb4027a3b", "name": "Cinemix", "en": "Film music", "lt": "Filmų muzika"},
     {"id": "palanga"},
-    {"id": "w-dbb28050-c9f4-4f1a-a450-9410dac95ced", "name": "Krautrock-World", "en": "Space rock from 70s Germany", "lt": "70-ųjų vokiečių kosminis rokas"},
+    {"id": "w-dbb28050-c9f4-4f1a-a450-9410dac95ced", "name": "Krautrock-World", "en": "Space rock from 70s Germany", "lt": "Vokiškas 70-ųjų kosminis rokas"},
     {"id": "w-00e20f9f-b5ed-4756-afe5-1fa058f45d5f", "name": "Hawaiian Rainbow", "en": "Old songs from Hawaii", "lt": "Senos Havajų dainos"},
     {"id": "w-e1a177e9-5947-46a4-8757-0415c9b106bc", "name": "Old Skool Rave Tapes", "en": "Tapes of 90s pirate radio", "lt": "90-ųjų piratinio radijo kasetės"},
     {"id": "w-7babd377-ed7c-4a63-9778-47b0fd94983b", "name": "Oroko Radio", "en": "New sounds from Accra, Ghana", "lt": "Nauja muzika iš Akros, Ganos"},
     {"id": "w-9688e8bd-005b-4820-9568-cad1a7ea335f", "name": "Radio Is a Foreign Country", "en": "Rare recordings from everywhere", "lt": "Reti įrašai iš viso pasaulio"},
-    {"id": "w-2a20f7b1-772e-4cee-9f4a-c82ec079852f", "name": "Poolsuite", "en": "Summer disco by the pool", "lt": "Vasaros disko prie baseino"},
+    {"id": "w-2a20f7b1-772e-4cee-9f4a-c82ec079852f", "name": "Poolsuite", "en": "Summer disco by the pool", "lt": "Vasariškas disko prie baseino"},
     {"id": "w-6d4127ba-cd83-45c2-90ad-57dfd90b1457", "name": "Swiss Groove", "en": "Funk and jazz of Zurich collectors", "lt": "Ciuricho kolekcininkų funk ir džiazas"},
-    {"id": "w-ceab5124-608a-4eb1-8149-d65829f9a9d7", "name": "Birdsong Radio", "en": "Only birds", "lt": "Tik paukščiai"}
+    {"id": "w-ceab5124-608a-4eb1-8149-d65829f9a9d7", "name": "Birdsong Radio", "en": "Only birds", "lt": "Tik paukščių čiulbėjimas"}
    ]
   }
  ],
@@ -258,7 +258,7 @@
     {"id": "w-2e53ff8e-1d21-4e04-b0e9-f68257c4e7e9", "name": "Only Hits K-Pop"},
     {"id": "w-7a72aa80-3902-4d73-a548-db81ac780240", "name": "Big B Radio", "en": "K-pop", "lt": "K-pop"},
     {"id": "w-7e0188a0-b332-405d-af8f-57da3223369b", "name": "Listen.moe K-Pop"},
-    {"id": "w-2a81bde3-9c8f-44a7-8674-dd57510040f1", "name": "Verthi Indie & City Pop", "en": "Korean indie, city pop", "lt": "Korėjos indie, city pop"},
+    {"id": "w-2a81bde3-9c8f-44a7-8674-dd57510040f1", "name": "Verthi Indie & City Pop", "en": "Korean indie, city pop", "lt": "Korėjietiškas indie, city pop"},
     {"id": "w-af3383f6-5452-4726-a2c1-c35b26312074", "name": "The Maestro Korea"},
     {"id": "w-1d8fc4b6-faa9-40b3-a3c8-a025da238c65", "name": "I Love K-Pop"},
     {"id": "w-1748f193-6d40-4a9e-acbc-e284984c00d0", "name": "K-Pop 24", "en": "K-pop", "lt": "K-pop"},

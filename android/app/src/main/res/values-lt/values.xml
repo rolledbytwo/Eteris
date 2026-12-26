@@ -6,8 +6,8 @@
   <string name="pause">Sustabdyti</string>
   <string name="next">Kita stotis</string>
   <string name="prev">Ankstesnė stotis</string>
-  <string name="offline">Nėra interneto. Bandoma vėl…</string>
-  <string name="old">Telefono dalis „Android System WebView“ per sena Eteriui.</string>
+  <string name="offline">Nėra interneto. Bandau dar kartą…</string>
+  <string name="old">Telefone per sena „Android System WebView“ versija, todėl Eteris neveiks.</string>
   <string name="renew">Atnaujinti</string>
   <string name="load">Ieškau bangos</string>
   <string name="small">Mažas grotuvas pradžios ekrane</string>

@@ -3,6 +3,8 @@
 // Only known stations can be asked for, so it is not an open proxy.
 import { parseSong, readIcy } from '../src/data/icy.js';
 import stations from '../src/data/stations.json' with { type: 'json' };
+import moments from '../src/data/moments.json' with { type: 'json' };
+import { COUNTED, SPANS } from '../src/data/counted.js';
 import { list as lists } from './lists.mjs';
 export { Plays } from './plays.mjs';
 export { Lists } from './lists.mjs';
@@ -34,6 +36,28 @@ async function play(request, env, url) {
   if (!name) return new Response('No', { status: 400, headers: head });
   const done = await box.get(box.idFromName('all')).fetch('https://plays/?' + new URLSearchParams({ id, name, who: request.headers.get('cf-connecting-ip') ?? '' }));
   return new Response(null, { status: done.ok ? 204 : 502, headers: head });
+}
+
+// Totals for the owner. Only words from the list pass, everything else is dropped, and the address is used for nothing but a limit.
+const TOLD = { ...COUNTED, moment: Object.values(moments).flat().map((m) => m.id) }, ROBOT = /bot|crawl|spider|slurp|preview|lighthouse|headless/i;
+async function sums(request, env) {
+  const head = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, box = env?.PLAYS, no = (status) => new Response(null, { status, headers: head });
+  if (!box || request.method !== 'POST' || request.headers.get('origin') !== HOME) return no(400);
+  if (ROBOT.test(request.headers.get('user-agent') ?? '')) return no(204);
+  let got; try { const text = await request.text(); if (text.length > 6000) return no(400); got = JSON.parse(text); } catch { return no(400); }
+  const fresh = SPANS.filter((x) => Array.isArray(got?.fresh) && got.fresh.includes(x)), out = [], failed = [];
+  for (const [k, v] of Object.entries(got?.sums ?? {}).slice(0, 80)) {
+    const i = k.indexOf(':'), what = k.slice(0, i), item = k.slice(i + 1), n = Math.floor(v); if (!(n > 0)) continue;
+    if (k === 'listen:minutes') out.push(['listen', 'minutes', Math.min(n, 1440)]);
+    else if (k === 'listen:people' || (Object.hasOwn(TOLD, what) && TOLD[what].includes(item))) out.push([what, item, 1]);
+    else if (what === 'language' && /^[a-z]{2}$/.test(item)) out.push([what, item, 1]);
+    else if (what === 'silent station' && (byId.has(item) || /^w-[0-9a-f-]{36}$/.test(item)) && failed.length < 6) failed.push(item);
+  }
+  for (const name of await Promise.all(failed.map(nameOf))) if (name && name !== '?') out.push(['silent station', name, 1]);
+  if (fresh.includes('day') && /^[A-Z][A-Z0-9]$/.test(request.cf?.country ?? '')) out.push(['country', request.cf.country, 1]);
+  if (!fresh.length && !out.length) return no(400);
+  const done = await box.get(box.idFromName('all')).fetch(new Request('https://plays/sums', { method: 'POST', body: JSON.stringify({ fresh, sums: out, who: request.headers.get('cf-connecting-ip') ?? '' }) }));
+  return no(done.ok ? 204 : 502);
 }
 
 const memo = new Map();
@@ -69,6 +93,7 @@ export default {
     const head = { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${TTL}` };
     const url = new URL(request.url);
     if (url.pathname === '/play') return play(request, env, url);
+    if (url.pathname === '/sums') return sums(request, env);
     if (url.pathname === '/code' || url.pathname.startsWith('/list/')) return lists(request, env, url);
     // The counter's own number, to find it in Cloudflare. It opens nothing without the owner's account.
     if (url.pathname === '/box' && env?.PLAYS) { const id = env.PLAYS.idFromName('all'), r = await env.PLAYS.get(id).fetch('https://plays/state'); return new Response(`${id} ${r.status} ${await r.text()}`, { headers: { ...head, 'cache-control': 'no-store' } }); }

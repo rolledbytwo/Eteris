@@ -2,12 +2,12 @@
 <resources>
   <string name="car">Tryb samochodowy</string>
   <string name="radio">Radio</string>
-  <string name="play">Graj</string>
+  <string name="play">Odtwórz</string>
   <string name="pause">Zatrzymaj</string>
   <string name="next">Następna stacja</string>
   <string name="prev">Poprzednia stacja</string>
   <string name="offline">Brak internetu. Próbuję ponownie…</string>
-  <string name="old">Część tego telefonu, Android System WebView, jest zbyt stara dla Eteris.</string>
+  <string name="old">Android System WebView w tym telefonie jest za stary dla Eteris.</string>
   <string name="renew">Zaktualizuj</string>
   <string name="load">Szukam sygnału</string>
   <string name="small">Mały odtwarzacz na ekran główny</string>

@@ -19,3 +19,11 @@ test('every moment, genre and description has its words in every language', () =
 test('short country names are real countries, and shorter than the full name', () => {
   for (const [l, { short }] of Object.entries(langs)) { const full = new Intl.DisplayNames(l, { type: 'region' }); for (const [c, n] of Object.entries(short)) { assert.notEqual(full.of(c), c); assert.ok(n.length < full.of(c).length && n.length <= 16, `${l} ${c} ${n} / ${full.of(c)}`); } }
 });
+test('the apps say the same words as the site', () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), pc = JSON.parse(read('pc/words.json')); assert.deepEqual(Object.keys(pc).sort(), files.sort());
+  for (const [l, { ui }] of Object.entries(langs)) {
+    assert.equal(pc[l].length, 10, l); assert.deepEqual(pc[l].slice(1, 5), [ui.play, ui.stop, ui.next, ui.prev], l);
+    const xml = read(`android/app/src/main/res/values${l === 'en' ? '' : `-${l === 'id' ? 'in' : l}`}/values.xml`), said = (k) => new RegExp(`name="${k}">([^<]*)`).exec(xml)?.[1].replaceAll("\\'", "'").replaceAll('&amp;', '&');
+    assert.deepEqual(['play', 'next', 'prev', 'car', 'load', 'small'].map(said), [ui.play, ui.next, ui.prev, ui.car, ui.load, ui.pin2], l); if (l !== 'en') assert.equal(said('pause'), ui.stop, l);
+  }
+});

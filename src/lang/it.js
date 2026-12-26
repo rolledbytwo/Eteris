@@ -1,23 +1,23 @@
 // The site
 export const ui = {
   search: 'Cerca', all: 'Tutte', mine: 'Le mie', world: 'Mondo', other: 'Altro', place: 'Luogo',
-  play: 'Ascolta', stop: 'Ferma', prev: 'Stazione precedente', next: 'Stazione successiva', fav: 'Salva la stazione', favs: 'Stazioni preferite', noFavs: 'Tocca il cuore accanto a una stazione e la troverai qui.', name: 'Il tuo nome', top: 'Più ascoltate', week: 'Questa settimana', ever: 'Da sempre', noTop: 'Ascolta un po’ di radio e qui troverai le stazioni che senti di più.', noWeek: 'Questa settimana non hai ancora ascoltato nulla.', sum: (time, date) => `Hai ascoltato per ${time} dal ${date}`, taste: 'Soprattutto', hour: 'h', local: 'Preferiti e ascolti restano in questo browser.', wipe: 'Cancella gli ascolti', sure: 'Cancellare davvero? Premi ancora', skip1: 'A caso', skip2: 'una radio', volume: 'Volume',
-  dead: 'Questa stazione non risponde', dead2: 'Scegline un’altra o riprova', mute: 'In questa anteprima non c’è audio', mute2: 'Sul sito vero ora sentiresti la radio', load: 'Cerco il segnale', lost: 'Segnale perso, mi ricollego', touch: 'Tocca ovunque per ascoltare', title: 'Eteris radio',
+  play: 'Ascolta', stop: 'Ferma', prev: 'Stazione precedente', next: 'Stazione successiva', fav: 'Salva la stazione', favs: 'Stazioni preferite', noFavs: 'Tocca il cuore accanto a una stazione e la troverai qui.', name: 'Il tuo nome', top: 'Più ascoltate', week: 'Questa settimana', ever: 'In totale', noTop: 'Ascolta un po’ di radio e qui troverai le stazioni che senti di più.', noWeek: 'Questa settimana non hai ancora ascoltato nulla.', sum: (time, date) => `Hai ascoltato ${time} di radio ${/^(8|11) /.test(date) ? 'dall’' : 'dal '}${date}`, taste: 'Soprattutto', hour: 'h', local: 'Preferiti e cronologia restano in questo browser.', wipe: 'Cancella la cronologia', sure: 'Cancellare davvero? Premi ancora', skip1: 'A caso', skip2: 'una radio', volume: 'Volume',
+  dead: 'Questa stazione non risponde', dead2: 'Scegline un’altra o riprova', mute: 'In questa anteprima non c’è audio', mute2: 'Sul sito vero ora sentiresti la radio', load: 'Cerco il segnale', lost: 'Segnale perso, mi ricollego', touch: 'Tocca ovunque per ascoltare', title: 'Radio Eteris',
   genres: 'Generi', every: 'Tutti', moments: 'Cosa stai facendo?', tab: 'Momenti', fold: 'Dimensione del lettore', go: 'Oppure vai altrove', nap1: 'Spegni tra un’ora',
   share: 'I tuoi preferiti ovunque', share2: 'Telefono, computer, TV e auto. Senza account', shareHow: 'Scansiona con l’altro dispositivo o scrivi lì questo codice:', shareOnly: 'Si condividono solo i preferiti. Ogni dispositivo suona per conto suo.', shareType: 'Codice dell’altro dispositivo', shareBad: 'Questo codice non è più valido', shareOff: 'Connessione non disponibile. Riprova.', shareN: 'Dispositivi collegati', shareWait: 'In attesa dell’altro dispositivo', shareLink: 'Copia il link', shareStop: 'Scollega questo dispositivo', shareAsk: 'Preferiti da un altro dispositivo', shareSame: 'Sincronizzali', shareSame2: 'Quello che salvi su uno compare anche sugli altri', shareOnce: 'Copiali solo una volta', shareOnce2: 'Poi ogni dispositivo tiene i suoi', shareDone: 'Fatto', oneClick: 'Un clic sull’icona: avvia o ferma. Due clic: apri questo lettore',
-  addon: 'Le radio di tutto il mondo a portata di clic. Suonano anche senza pagine aperte.', addonKey: 'Riproduci o ferma',
+  addon: 'Le radio di tutto il mondo a portata di clic. Continuano anche senza pagine aperte.', addonKey: 'Avvia o ferma',
   pin: 'Aggiungi alla schermata Home', pin2: 'Un piccolo lettore per la schermata Home',
-  app: 'Scarica l’app', newer: 'È uscita una nuova versione dell’app', newer2: 'Scarica', app2: 'Per telefono e computer, suona anche in background',
+  app: 'Scarica l’app', newer: 'È uscita una nuova versione dell’app', newer2: 'Scarica', app2: 'Per telefono e computer, funziona anche in background',
   car: 'Modalità auto', car2: 'Tasti grandi, comandi al volante e le tue stazioni', leave: 'Esci', night: 'Modalità notte',
   busy: 'Sto cercando', none: 'Nessun risultato. Prova una parola più corta.', blocked: 'Un’estensione del browser (per esempio un blocco pubblicità) ha nascosto il lettore. Disattivala per questo sito e ricarica.', gone: 'Questa stazione non è più nell’elenco.', empty: 'Qui non ci sono stazioni così.', off: 'L’elenco mondiale delle stazioni non è raggiungibile adesso.', again: 'Riprova', more: 'Mostra altre',
   abroad: 'Nel mondo', heard: 'Brani ascoltati', web: 'Online', radio: 'Radio', seek: 'Trova', seekSong: 'Trova questa canzone', full: 'Schermo intero', full2: 'Un’immagine animata che non rovina lo schermo TV', copy: 'Copia il nome', copied: 'Copiato', napOff: 'Spegni tra…', set: 'Impostazioni', close: 'Chiudi', eq: 'Equalizzatore', bands: ['Bassi', 'Corpo', 'Voce', 'Nitidezza', 'Acuti'],
   presets: { flat: 'Normale', bass: 'Più bassi', voice: 'Voce chiara', bright: 'Più brillante', soft: 'Più morbido', hall: 'Concerto' }, fixed: (n, a) => `${n} non permette ai siti di modificare il suono. La tua scelta è salvata e vale per altre stazioni, come ${a}.`,
-  even: 'Volume uniforme', even2: 'Alza le parti piano, abbassa quelle forti', hiss: 'Fruscio tra le stazioni', hiss2: 'Come una vecchia radio, mentre si collega', tongue: 'Lingua', till: (x) => `fino alle ${x}`, cast: 'Riproduci su TV o speaker', castOn: (n) => `In riproduzione su ${n}`, castEq: 'Il suono esce da un altro dispositivo, quindi l’equalizzatore non ha effetto.', ends: 'Si spegne alle', napH: 'Quando deve spegnersi la radio?', napP: 'Si spegne da sola, così puoi addormentarti.', never: 'Non spegnere', hour1: '1 ora', hour2: '2 ore', minutes: 'minuti', keepIt: 'Salva', kept: 'Salvata', min: 'min', scale: 'Scala FM', stations: 'stazioni',
+  even: 'Volume uniforme', even2: 'Alza i passaggi deboli, abbassa quelli forti', hiss: 'Fruscio tra le stazioni', hiss2: 'Come una vecchia radio, mentre si collega', tongue: 'Lingua', till: (x) => `fino alle ${x}`, cast: 'Riproduci su TV o speaker', castOn: (n) => `In riproduzione su ${n}`, castEq: 'Il suono esce da un altro dispositivo, quindi l’equalizzatore non ha effetto.', ends: 'Si spegne alle', napH: 'Quando deve spegnersi la radio?', napP: 'Si spegne da sola, così puoi addormentarti.', never: 'Non spegnere', hour1: '1 ora', hour2: '2 ore', minutes: 'minuti', keepIt: 'Salva', kept: 'Salvata', min: 'min', scale: 'Sintonia FM', stations: 'stazioni',
   tuned: 'Stazione scelta', kinds: 'Cosa vuoi ascoltare',
 };
 // The download page
 export const get = {
-  title: 'Scarica l’app Eteris', app: 'app', lead: 'La stessa radio, in una finestra tutta sua. Chiudila e continua a suonare.', phone: 'La stessa radio, a un tocco dalla schermata Home.', get: 'Scarica', for: 'Scarica per', soon: 'Presto', back: 'Torna alla radio',
+  title: 'Scarica l’app Eteris', app: 'app', lead: 'La stessa radio, in una finestra tutta sua. Chiudila e continua a suonare.', phone: 'La stessa radio, a un tocco dalla schermata Home.', get: 'Scarica', for: 'Scarica per', soon: 'In arrivo', back: 'Torna alla radio',
   android: 'Apri il file e consenti l’installazione quando il telefono lo chiede. Da Android 8 in poi.',
   windows: 'Si nasconde accanto all’orologio e continua a suonare. Se Windows ti avvisa, premi «Ulteriori informazioni», poi «Esegui comunque».',
   mac: 'Sta nella barra dei menu in alto. Se il Mac non la apre: Impostazioni di Sistema, Privacy e sicurezza, «Apri comunque».',
@@ -25,7 +25,7 @@ export const get = {
   iphone: 'Apri Eteris in Safari, tocca Condividi, poi «Aggiungi alla schermata Home».',
 };
 // Short names of countries, for the closed button
-export const short = { US: 'USA', AE: 'EAU', AG: 'Antigua', AS: 'Samoa Am.', BA: 'Bosnia', BL: 'St. Barth', BQ: 'Bonaire', CD: 'RD Congo', CF: 'Centrafrica', CG: 'Congo', DO: 'Rep. Dominicana', EH: 'Sahara Occ.', GF: 'Guyana Fr.', GQ: 'Guinea Eq.', HK: 'Hong Kong', KN: 'St. Kitts', MK: 'Macedonia N.', MM: 'Birmania', MO: 'Macao', MP: 'Marianne', NC: 'N. Caledonia', PF: 'Tahiti', PG: 'Papua', PM: 'St. Pierre', PS: 'Palestina', SJ: 'Svalbard', ST: 'São Tomé', TC: 'Turks e Caicos', TT: 'Trinidad', VA: 'Vaticano', VC: 'St. Vincent', VG: 'Vergini Brit.', VI: 'Vergini Am.', WF: 'Wallis' };
+export const short = { US: 'USA', AE: 'Emirati', AG: 'Antigua', AS: 'Samoa Am.', BA: 'Bosnia', BL: 'St. Barth', BQ: 'Bonaire', CD: 'RD Congo', CF: 'Centrafrica', CG: 'Congo', DO: 'Rep. Dominicana', EH: 'Sahara Occ.', GF: 'Guyana Fr.', GQ: 'Guinea Eq.', HK: 'Hong Kong', KN: 'St. Kitts', MK: 'Macedonia N.', MM: 'Birmania', MO: 'Macao', MP: 'Marianne', NC: 'N. Caledonia', PF: 'Tahiti', PG: 'Papua', PM: 'St. Pierre', PS: 'Palestina', SJ: 'Svalbard', ST: 'São Tomé', TC: 'Turks e Caicos', TT: 'Trinidad', VA: 'Vaticano', VC: 'St. Vincent', VG: 'Vergini Brit.', VI: 'Vergini Am.', WF: 'Wallis' };
 // Moments, genres, station types and descriptions, by their English in the data files
 export const names = {
   Chilling: 'Relax',
@@ -57,7 +57,7 @@ export const names = {
   Classical: 'Classica',
   Pop: 'Pop',
   'By decade': 'Per decennio',
-  'Latin and Caribbean': 'Latina, Caraibi',
+  'Latin and Caribbean': 'Latina e caraibica',
   'Country and folk': 'Country e folk',
   'Talk and stories': 'Talk e storie',
   'Something else': 'Altro',

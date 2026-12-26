@@ -37,6 +37,8 @@ of their device. Each language is one file in `src/lang/` and a line in `src/scr
 Change the `BOX` name in `sw.js` when old saved copies should be thrown away.
 
 The worker also counts how many people listen to each station (`worker/plays.mjs`): only totals per day, never who.
+It keeps other sums too: different people per day, week and month, hours listened, countries, languages, devices, what is used, stations that did not play.
+`src/data/counted.js` lists everything that can be counted; the browser remembers by itself what it was counted for (`src/scripts/sums.js`).
 They can be seen only in the owner's Cloudflare dashboard.
 
 `pc/` is Eteris for the computer (Electron): the live site in its own window, which hides next to the clock when closed.

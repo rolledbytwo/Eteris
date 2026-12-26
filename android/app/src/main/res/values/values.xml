@@ -8,7 +8,7 @@
   <string name="next">Next station</string>
   <string name="prev">Previous station</string>
   <string name="offline">No internet. Trying again…</string>
-  <string name="old">A part of this phone called Android System WebView is too old for Eteris.</string>
+  <string name="old">Android System WebView on this phone is too old for Eteris.</string>
   <string name="renew">Update it</string>
   <string name="load">Finding the signal</string>
   <string name="small">A small player for the home screen</string>

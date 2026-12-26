@@ -18,6 +18,7 @@ import * as alive from './alive.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 import { played, visit } from './count.js';
+import { sums } from './sums.js';
 import { shell } from './version.js';
 import apps from '../data/apps.json';
 import { logo } from './seen.js';
@@ -34,6 +35,7 @@ const keep = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('eteris.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('eteris.' + k, JSON.stringify(v)); } catch {} },
 };
+const totals = sums(keep, SONGS); // for the owner, nobody's name in them
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const { plain } = globe;
 const mhz = decimal;
@@ -655,6 +657,7 @@ function changed(s) {
   if (!SNAP && (s === 'live' || s === 'dead')) { state = s; alive.played(cur, s === 'live'); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
+  if (s === 'dead' && navigator.onLine !== false) totals.did('silent station', cur);
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && lucky && spare-- > 0) setTimeout(() => { if (state === 'dead') draw(); });
   else if (s === 'dead' && spare-- > 0) { const l = [list, queue].find((q) => q.some((x) => x.id === cur)) ?? list, n = l.slice(l.findIndex((x) => x.id === cur) + 1).find((x) => !alive.mute(x.id)); /* the list is empty while the Moments menu is open */ if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
@@ -812,7 +815,7 @@ function profile() {
   const all = stats.rank(st), total = Object.values(st.all).reduce((a, b) => a + b, 0), kindest = stats.taste(all, kinds);
   $('who').value = keep.get('who', ''); $('favs-none').hidden = favs.size > 0;
   const since = st.since && new Date(st.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
-  $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${called(kindest)}`].filter(Boolean).join('. ').replace(/\.\.+/g, '.') : '';
+  $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${called(kindest)}`].filter(Boolean).join(/ja|zh/.test(lang) ? '。' : '. ').replace(/\.\.+/g, '.') : '';
   sash();
   const top = stats.rank(st, period).filter(([id]) => byId.has(id)).slice(0, 10);
   ranks = top.map(([id]) => byId.get(id));
@@ -847,18 +850,19 @@ addEventListener('storage', ({ key }) => {
   if (key === 'eteris.log') { log = keep.get('log', []); past(); }
   if (key === 'eteris.favs') { learn(keep.get('abroad', []).filter((s) => !blockedKept(s))); favs.clear(); for (const id of keep.get('favs', [])) if (byId.has(id)) favs.add(id); liked(); if (kind === 'mine' && !query()) view(); else fill(); }
 });
+let heardFor = 0;
 function tally() {
   const now = Date.now(), pos = sound.position();
-  if (mark.id && pos > mark.pos && !SNAP) { const sec = device ? pos - mark.pos : Math.min(pos - mark.pos, (now - mark.at) / 1000); reread(); stats.add(st, mark.id, sec, now); keep.set('stats', st); if (sec > 0) played(mark.id, sec, keep, stats.day(now), SONGS.replace(/songs$/, 'play')); }
+  if (mark.id && pos > mark.pos && !SNAP) { const sec = device ? pos - mark.pos : Math.min(pos - mark.pos, (now - mark.at) / 1000); reread(); stats.add(st, mark.id, sec, now); keep.set('stats', st); if (sec > 0) { played(mark.id, sec, keep, stats.day(now), SONGS.replace(/songs$/, 'play')); totals.listened(sec); if ((heardFor += sec) >= 60) totals.did('listen', 'people'); } }
   mark.pos = pos; mark.at = now;
 }
 // The times on screen follow along: they change as soon as a minute is full.
 let shown = '';
 const minutes = () => stats.rank(st, period).slice(0, 10).map(([id, sec]) => id + Math.floor(sec / 60)).join() + Math.floor(Object.values(st.all).reduce((a, b) => a + b, 0) / 60);
-function follow() { tally(); if (!$('me').hidden && document.activeElement !== $('who') && minutes() !== shown) profile(); }
+function follow() { tally(); if (!document.hidden || state === 'live') totals.look(); if (!$('me').hidden && document.activeElement !== $('who') && minutes() !== shown) profile(); }
 setInterval(follow, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) tally(); else follow(); });
-addEventListener('pagehide', tally);
+addEventListener('pagehide', () => { tally(); totals.leave(); });
 visit();
 
 /* Start */
@@ -911,6 +915,12 @@ handset.onBack(() => {
 // Only ?tv stays, for a TV that does not say it is one, as it is needed after a refresh too.
 const extra = new URLSearchParams(location.search), byCar = extra.has('car');
 const around = shell({ ua: navigator.userAgent, referrer: document.referrer }, apps.now);
+{ const seat = tv ? 'tv' : /\b(Tesla|QtCarBrowser|Automotive|AAOS|MBUX)\b/i.test(navigator.userAgent) ? 'car' : !matchMedia('(pointer:coarse)').matches ? 'computer' : Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
+  totals.did('device', seat); totals.did('language', lang); totals.did('app', around.app ? around.app + ' app' : matchMedia('(display-mode: standalone)').matches ? 'home screen' : 'website');
+  const USED = { favourite: '.heart,#fav', random: '#skip,#dice', genres: '#families button,#styles button', 'sleep timer': '#nap button', equalizer: '#presets button', cast: '#cast', 'full screen': '[data-full]', 'car mode': '#car', 'find song': '#seek a', 'share favourites': '#share', 'app page': '#app-in,#newer' };
+  document.addEventListener('click', (e) => { const m = e.target.closest?.('[data-moment]'); if (m) totals.did('moment', m.dataset.moment); for (const k in USED) if (e.target.closest?.(USED[k])) totals.did('feature', k); }, true);
+  document.addEventListener('input', (e) => { const k = e.target.id === 'q' ? 'search' : e.target.id === 'place' ? 'country' : e.target.closest?.('#eq') ? 'equalizer' : e.target.dataset?.tongue !== undefined ? 'language' : ''; if (k) totals.did('feature', k); }, true);
+  setTimeout(() => totals.flush(), 6000); }
 $('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone)').matches;
 $('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2;
 if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);

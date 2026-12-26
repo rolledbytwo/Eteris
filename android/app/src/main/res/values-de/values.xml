@@ -7,8 +7,8 @@
   <string name="next">Nächster Sender</string>
   <string name="prev">Vorheriger Sender</string>
   <string name="offline">Kein Internet. Neuer Versuch…</string>
-  <string name="old">Ein Teil dieses Telefons, Android System WebView, ist zu alt für Eteris.</string>
+  <string name="old">Android System WebView ist auf diesem Handy zu alt für Eteris.</string>
   <string name="renew">Aktualisieren</string>
-  <string name="load">Suche den Sender</string>
+  <string name="load">Sender wird gesucht</string>
   <string name="small">Ein kleiner Player für den Startbildschirm</string>
 </resources>

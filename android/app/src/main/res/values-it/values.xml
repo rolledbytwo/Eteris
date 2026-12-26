@@ -6,8 +6,8 @@
   <string name="pause">Ferma</string>
   <string name="next">Stazione successiva</string>
   <string name="prev">Stazione precedente</string>
-  <string name="offline">Nessuna connessione. Nuovo tentativo…</string>
-  <string name="old">Una parte di questo telefono, Android System WebView, è troppo vecchia per Eteris.</string>
+  <string name="offline">Nessuna connessione. Riprovo…</string>
+  <string name="old">La versione di Android System WebView su questo telefono è troppo vecchia per Eteris.</string>
   <string name="renew">Aggiorna</string>
   <string name="load">Cerco il segnale</string>
   <string name="small">Un piccolo lettore per la schermata Home</string>

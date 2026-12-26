@@ -6,8 +6,8 @@
   <string name="pause">Остановить</string>
   <string name="next">Следующая станция</string>
   <string name="prev">Предыдущая станция</string>
-  <string name="offline">Нет интернета. Пробую ещё раз…</string>
-  <string name="old">Часть этого телефона, Android System WebView, слишком старая для Eteris.</string>
+  <string name="offline">Нет интернета. Пробуем ещё раз…</string>
+  <string name="old">Android System WebView на этом телефоне слишком старый для Eteris.</string>
   <string name="renew">Обновить</string>
   <string name="load">Ищем сигнал</string>
   <string name="small">Маленький плеер для главного экрана</string>

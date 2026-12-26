@@ -7,7 +7,7 @@
   <string name="next">Stasiun berikutnya</string>
   <string name="prev">Stasiun sebelumnya</string>
   <string name="offline">Tidak ada internet. Mencoba lagi…</string>
-  <string name="old">Bagian ponsel ini, Android System WebView, terlalu lama untuk Eteris.</string>
+  <string name="old">Android System WebView di ponsel ini terlalu lama untuk Eteris.</string>
   <string name="renew">Perbarui</string>
   <string name="load">Mencari sinyal</string>
   <string name="small">Pemutar kecil untuk layar utama</string>
