@@ -22,6 +22,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+      - uses: actions/cache@v4 # pictures of stations for shared links, drawn once (src/build/card.js)
+        with: { path: .cards, key: 'cards-${{ github.run_id }}', restore-keys: cards- }
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/

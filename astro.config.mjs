@@ -13,7 +13,7 @@ const early = { name: 'early', hooks: { 'astro:build:done': ({ dir }) => {
 export default defineConfig({
   integrations: [early],
   base: process.env.BASE ?? '/',
-  build: { inlineStylesheets: 'always' },
+  build: { inlineStylesheets: 'always', concurrency: 8 },
   // Browsers in TVs are often years behind.
   vite: { build: { target: ['chrome85', 'safari14', 'firefox85'], cssTarget: ['chrome88', 'safari14'] } },
   devToolbar: { enabled: false },

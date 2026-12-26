@@ -6,7 +6,7 @@ import letters from '../data/letters.json';
 import { blocked } from '../data/blocked.js';
 import { mend } from '../data/genres.js';
 import { nameOf, paintOf, slugs, tidied } from '../scripts/names.js';
-const PAGES = 12000, PICTURES = 1500;
+const PAGES = 12000, PICTURES = 6000;
 async function world() {
   if (!process.env.CI) return [];
   for (const h of ['de1', 'fi1', 'de1']) {

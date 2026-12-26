@@ -5,3 +5,4 @@ dist/
 addon/eteris-chrome.zip
 dist-try/
 addon/eteris-try.zip
+.cards/

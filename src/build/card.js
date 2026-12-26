@@ -1,5 +1,6 @@
 // The picture of a station for shared links: its name as large as it fits, in its colours, beside the woven band.
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import letters from '../data/letters.json';
 const W = 1200, H = 630, SIDE = 58, WIDE = 870, CAP = 675; // the height of a capital, in thousandths of the size
@@ -13,7 +14,14 @@ function lines(name) {
 }
 let band; // where the threads of the band are, taken from the main picture
 const threads = () => (band ??= sharp(readFileSync('src/data/weave.png')).greyscale().threshold(170).toColourspace('b-w').raw().toBuffer({ resolveWithObject: true }));
-export async function card({ name, bg, ink }) {
+// Drawn once and kept in .cards between publishes. The number changes when the drawing does.
+const KEPT = '.cards/', DRAWING = 1; mkdirSync(KEPT, { recursive: true }); sharp.concurrency(1);
+export async function card(s) {
+  const at = KEPT + createHash('sha1').update([DRAWING, s.name, s.bg, s.ink].join('|')).digest('hex') + '.png';
+  try { return readFileSync(at); } catch {}
+  const png = await draw(s); writeFileSync(at, png); return png;
+}
+async function draw({ name, bg, ink }) {
   const [size, l] = lines(name), k = size / 1000, step = 900 * k, { data, info } = await threads(), rgb = [1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)), px = Buffer.alloc(info.width * info.height * 4);
   for (let i = 0; i < info.width * info.height; i++) if (data[i * info.channels]) px.set([...rgb, 255], i * 4);
   const words = l.map((s, i) => `<g transform="translate(${SIDE} ${SIDE + CAP * k + i * step}) scale(${k})">${line(s)}</g>`).join('');
