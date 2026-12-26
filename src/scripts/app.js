@@ -495,7 +495,10 @@ if (!tv && !SNAP && cast.could()) {
 let began = 0, yonder = false; // when somebody last started the sound here; whether the small player in this Chrome plays instead
 const looks = () => { const s = yonder && !runs({ state }) ? 'live' : state; document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); };
 function toggle() { if (!cur) return; if (yonder && !want) { yonder = false; hush(); twin.rest(); looks(); line(); return; } if (want && state !== 'dead') { want = false; hush(); sound.stop(true); } else { want = true; began = Date.now(); keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); } }
-function hop(by) { if (yonder) want = true; const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : base), i = l.findIndex((s) => s.id === cur), at = (n) => l[(((i < 0 ? (n - 1) * by : i + by * n) % l.length) + l.length) % l.length]; let n = 1; while (n < l.length && alive.mute(at(n).id)) n++; pick(at(n < l.length ? n : 1).id); }
+// Back leads where one came from, also after a random station or one from outside the list. `trail` is that way: from, to and which way it went.
+let trail = [];
+const step = (to, by) => { if (trail.at(-1)?.to !== cur) trail = []; if (cur && cur !== to) trail = [...trail.slice(-49), { from: cur, to, by }]; pick(to); };
+function hop(by) { if (yonder) want = true; const last = trail.at(-1); if (last?.to === cur && last.by === -by && byId.has(last.from)) { trail.pop(); pick(last.from); return; } const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : base), i = l.findIndex((s) => s.id === cur), at = (n) => l[(((i < 0 ? (n - 1) * by : i + by * n) % l.length) + l.length) % l.length]; let n = 1; while (n < l.length && alive.mute(at(n).id)) n++; step(at(n < l.length ? n : 1).id, by); }
 /* The random button: a station of the country and the kind chosen, playing a song right now if one is known, not news. */
 const newsy = new Set(kinds.find((k) => k.id === 'naujienos').ids);
 const music = (s) => kind === 'naujienos' || !(s.talk || newsy.has(s.id));
@@ -521,7 +524,7 @@ function draw() {
   if (!ids.length) return;
   if (cur) passed.add(cur);
   const id = ids[Math.floor(Math.random() * ids.length)]; hand = hand.filter((x) => x !== id);
-  want = true; pick(id); deal();
+  want = true; step(id, 1); deal();
 }
 for (const b of [$('skip'), $('dice')]) { b.onclick = () => { spare = 4; lucky = true; draw(); }; b.onpointerenter = b.onfocus = deal; }
 words(() => { $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`); });
