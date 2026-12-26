@@ -2,6 +2,7 @@ import './bring.js'; // first, so everything below finds what it brings
 import * as handset from './phone.js';
 import { rect } from './rect.js';
 import { park } from './park.js';
+import { toprow } from './toprow.js';
 import { byKeys, isTv, keyOf, point, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
@@ -239,8 +240,9 @@ function searchHome(q) {
 
 /* What the list shows: a search, remembered stations, a music type, or a whole place */
 const query = () => $('q').value.trim();
+let head = null; // the top row on a TV
 async function view() {
-  const q = query(), me = ++ticket; drawn = new Set(); clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
+  head?.label(); const q = query(), me = ++ticket; drawn = new Set(); clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
   for (const b of document.querySelectorAll('[data-kind]')) {
     const id = b.dataset.kind;
     b.setAttribute('aria-pressed', !q && id === kind);
@@ -335,7 +337,7 @@ function places(codes = []) {
 }
 // Closed it says the name in short, open it lists the full ones.
 function slim() {
-  const v = $('place').value, box = $('place').parentElement, name = short[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
+  const v = $('place').value, box = document.querySelector('.find .land'), name = short[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
   box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 12);
 }
 
@@ -645,6 +647,7 @@ for (const box of document.querySelectorAll('[data-tongue]')) { // shows the sho
   box.onchange = () => { keep.set('lang', box.value); location.reload(); };
 }
 for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
+if (tv) { head = toprow(); slim(); }
 $('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('set-x').setAttribute('aria-label', t.close); $('set-x').onclick = () => $('set').close();
 
 let nap = 0, napTimer;
@@ -703,7 +706,7 @@ addEventListener('keydown', (e) => {
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (by) { e.preventDefault(); e.target === $('scale') ? along(by) : hop(by); }
   else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
-  else if (!car && /^[\p{L}\p{N}]$/u.test(e.key)) $('q').focus();
+  else if (!car && /^[\p{L}\p{N}]$/u.test(e.key)) head ? head.type() : $('q').focus();
 });
 
 /* The scale. In Lithuania it is the real FM band. Elsewhere frequencies are

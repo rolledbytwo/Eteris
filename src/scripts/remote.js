@@ -59,16 +59,17 @@ function settle(late) {
   const el = spotAt(p), moved = Math.hypot(p[0] - lead.from[0], p[1] - lead.from[1]) > 8;
   if (el && moved) { own = false; show(el); led(true); return; }
   if (late) return;
-  if (row(p) && (dx || !el)) { ours(dx, dy, moved); return; }
+  if (row(p) && (dx || !el)) { ours(dx, dy, el); return; }
   if (!el && document.querySelector('dialog[open]')) { own = true; led(false); step(lead.dir); return; }
   // The TV has nowhere to go: the list moves under its pointer instead.
   if (dy && !moved) roller(p)?.scrollBy(0, dy * Math.max(80, el ? rect(el.closest('li') ?? el).height : 0));
   own = false; const now = spotAt(p); show(now); led(!!now);
 }
-function ours(dx, dy, moved) {
-  const was = inRow(aim) ? aim : null; let to = was;
-  if (!was) to = document.getElementById('q'); else if (dx) { const x = ahead([dx, 0], was); if (inRow(x)) to = x; } else if (!moved) { const x = ahead([0, dy], was); if (x) to = x; }
-  own = true; led(false); last = to; show(to);
+// The TV caught the top row on its way elsewhere, or is stuck in it: go on from the last thing, to what really lies there.
+function ours(dx, dy, el) {
+  const was = targets().includes(aim) ? aim : el; let to = was ?? document.getElementById('ask') ?? document.getElementById('q');
+  if (was) { const x = ahead([dx, dy], was), a = rect(was), b = x && rect(x); if (x && (dy || (b.top < a.bottom && a.top < b.bottom))) to = x; }
+  own = true; led(false); last = to; go(to);
 }
 function roller([x, y]) { let el = document.elementFromPoint(x, y); while (el && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement; return el; }
 function follow(dir) {
@@ -79,7 +80,7 @@ function follow(dir) {
 }
 function step([dx, dy]) {
   if (!jumps) { pressed = performance.now(); heading = [dx, dy]; mode(true); } if (aim) { last = aim; if (!jumps) lock(null); }
-  const all = targets(), from = !jumps && all.includes(document.activeElement) ? document.activeElement : all.includes(last) ? last : null;
+  const all = targets(), from = !jumps && all.includes(document.activeElement) ? document.activeElement : all.includes(last) ? last : last?.id === 'q' ? document.getElementById('ask') : null;
   if (!from) { go(all.find((el) => el.id === 'play') ?? all[0]); return; }
   if (dx) col = null;
   go(ahead([dx, dy], from));
@@ -136,13 +137,14 @@ function press(el) {
   else if (jumps) menu(el); else { hold(el); try { el.showPicker(); } catch { hold(null); } }
 }
 // The system's own list opens only for a pointer that is on it, so here is one of plain buttons.
-function menu(select) {
+export function menu(select, from) {
   const d = document.body.appendChild(document.createElement('dialog')); d.id = 'menu'; d.setAttribute('aria-label', select.getAttribute('aria-label') ?? '');
   for (const o of [...select.options].sort((a, b) => b.selected - a.selected)) { if (o.disabled || o.hidden) continue; const b = d.appendChild(document.createElement('button')); b.textContent = o.textContent; b.setAttribute('aria-pressed', o.selected); b.onclick = () => { d.close(); select.value = o.value; select.dispatchEvent(new Event('change', { bubbles: true })); }; }
-  d.onclose = () => { d.remove(); own = false; show(null); }; d.onclick = (e) => { if (e.target === d) d.close(); };
-  d.showModal(); const on = d.firstElementChild, p = path[path.length - 1]; if (!on) return;
+  d.onclose = () => { d.remove(); own = false; if (jumps) show(null); else { lock(null); if (byKeys && from?.isConnected) from.focus(); } }; d.onclick = (e) => { if (e.target === d) d.close(); };
+  d.showModal(); const on = d.firstElementChild, p = byKeys && from ? [rect(from).left + rect(from).width / 2, rect(from).top + rect(from).height / 2] : path[path.length - 1]; if (!on) return;
   // It opens right under the pointer, so the TV goes on from the one that is chosen.
   if (p) { const b = rect(d), o = rect(on), k = b.width / d.offsetWidth || 1, at = (v, size, all) => Math.max(8, Math.min(all - size - 8, v)); d.style.margin = '0'; d.style.left = `${at(p[0] - b.width / 2, b.width, innerWidth) / k}px`; d.style.top = `${Math.max(0, Math.min(innerHeight - b.height, p[1] - (o.top - b.top) - o.height / 2)) / k}px`; }
+  if (!jumps) { on.focus(); return; }
   own = true; led(false); show(on);
 }
 function lock(el) {
@@ -179,7 +181,7 @@ export function point() {
     }
     ({ clientX: x, clientY: y, target: under } = e); lay = [x, y]; col = x; mode(false); if (jumps && leapt()) drift = 0; else edge();
     const take = pending = () => { pending = null; clearTimeout(soon); if (!picking) lock(nearest(x, y, under instanceof Element ? under : null)); };
-    clearTimeout(soon); soon = 0; if (jumps && leapt()) { soon = setTimeout(() => { soon = 0; take(); led(true); }, 260); return; } // the arrow it belongs to may still be on its way
+    clearTimeout(soon); soon = 0; if (jumps && (leapt() || (was && row([x, y]) && Math.hypot(x - was[0], y - was[1]) > 30))) { soon = setTimeout(() => { soon = 0; take(); led(true); }, 260); return; } // the arrow it belongs to may still be on its way
     if (due) return; due = true; requestAnimationFrame(() => { due = false; take(); });
   });
   // TV browsers have no way to scroll a list with the pointer, so resting at its edge does it.
@@ -192,7 +194,7 @@ export function point() {
   function roll(now) { if (!drift) return; if (now - since > 350) main.scrollTop += drift * Math.min(24, (now - (was || now)) * 0.45); was = now; requestAnimationFrame(roll); }
   document.addEventListener('mouseleave', () => { drift = 0; });
   // OK presses what is in the frame, wherever the pointer lies.
-  const framed = () => (byKeys && !jumps && targets().includes(document.activeElement) ? document.activeElement : aim?.isConnected ? aim : null);
+  const framed = () => (byKeys && !jumps && targets().includes(document.activeElement) ? document.activeElement : targets().includes(aim) ? aim : null);
   const near = (e) => {
     const el = framed(); if (!el || !e.isTrusted || !(e.target instanceof Element) || el.contains(e.target) || e.target.contains(el.closest('label'))) return null;
     if (jumps && !own && spotAt([e.clientX, e.clientY])) return null;
