@@ -1,6 +1,7 @@
 import './bring.js'; // first, so everything below finds what it brings
 import * as handset from './phone.js';
 import { rect } from './rect.js';
+import { park } from './park.js';
 import { byKeys, isTv, keyOf, point, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
@@ -31,6 +32,11 @@ import { beside, later, hearts, runs } from './beside.js';
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
 const $ = (id) => document.getElementById(id);
+if (tv) {
+  // The language and the settings stand in the page twice, for wide and for narrow screens. A TV does not change its width.
+  for (const el of document.querySelectorAll('header .lang, header .gear')) if (getComputedStyle(el).display === 'none') el.remove();
+  $('q').type = 'text'; park(['act', 'me', 'moments', 'inside', 'families', 'styles', 'near', 'more', 'world', 'top', 'heard'].map($).concat(...document.querySelectorAll('#top [data-period]')));
+}
 const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props);
 const keep = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('eteris.' + k)) ?? d; } catch { return d; } },
@@ -91,8 +97,8 @@ function tellSong(s) {
   return plain($('q').value).split(/\s+/).some((w) => w.length > 2 && text.includes(w) && !name.includes(w)) ? g : null;
 }
 function fill() {
-  for (const h of document.querySelectorAll('main .heart')) h.setAttribute('aria-pressed', favs.has(h.previousElementSibling.dataset.id));
-  for (const a of document.querySelectorAll('main a[data-id]')) {
+  for (const h of document.querySelectorAll('main .heart, #park .heart')) h.setAttribute('aria-pressed', favs.has(h.previousElementSibling.dataset.id));
+  for (const a of document.querySelectorAll('main a[data-id], #park a[data-id]')) {
     const s = byId.get(a.dataset.id), g = tellSong(s), [, sub, end] = a.children;
     sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
     end.textContent = a.dataset.time ?? side(s);
@@ -934,7 +940,7 @@ const around = shell({ ua: navigator.userAgent, referrer: document.referrer }, a
   document.addEventListener('input', (e) => { const k = e.target.id === 'q' ? 'search' : e.target.id === 'place' ? 'country' : e.target.closest?.('#eq') ? 'equalizer' : e.target.dataset?.tongue !== undefined ? 'language' : ''; if (k) totals.did('feature', k); }, true);
   setTimeout(() => totals.flush(), 6000); }
 $('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone)').matches;
-$('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2;
+$('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2; if (!around.old) $('newer').remove();
 if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
   const shared = location.hash, asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
