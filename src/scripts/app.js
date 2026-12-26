@@ -579,7 +579,7 @@ async function know(ids) {
   const need = ids.filter((id) => !byId.has(id) && id.startsWith('w-')), found = [];
   for (let i = 0; i < need.length; i += 60) found.push(...await globe.some(need.slice(i, i + 60)));
   for (const id of need.filter((x) => !found.some((s) => s.id === x)).slice(0, 8)) { const s = await globe.one(id).catch(() => null); if (s) found.push(s); }
-  learn(found.filter((s) => !blockedKept(s))); return ids.filter((id) => byId.has(id)).map((id) => byId.get(id).name);
+  learn(found.filter((s) => !blockedKept(s)));
 }
 async function takeFavs(on, off) {
   if (off.length) { for (const id of off) favs.delete(id); keep.set('favs', [...favs]); }
@@ -594,7 +594,7 @@ const twin = beside({ book: ledger, link: () => share.link, stations: () => [...
   heed(yes) { if (yes === yonder) return; yonder = yes; looks(); line(); },
   tuned: () => ({ s: byId.get(cur), at: keep.get('lastAt', 0) }), tune(x) { if (!cur || !later(x, keep.get('lastAt', 0)) || blockedKept(x.s)) return; learn([x.s]); pick(x.s.id); keep.set('lastAt', Math.min(x.at, Date.now())); },
   take(list, on, off) { learn(list.filter((s) => s && typeof s.name === 'string' && Array.isArray(s.streams) && !blockedKept(s))); takeFavs(on, off).then(() => { for (const id of on) if (favs.has(id)) share.mark(id, true); for (const id of off) share.mark(id, false); }); } });
-const link = linking({ share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
+const link = linking({ share, tv });
 const pair = (id, a, b) => words(() => { const [x, y] = $(id).lastElementChild.children; x.textContent = t[a]; y.textContent = t[b]; }); // a setting: its name and what it does
 pair('share', 'share', 'share2'); $('share').onclick = () => { $('set').close(); link.give(); };
 document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => document.hidden || share.look(280e3), 300e3);
