@@ -18,19 +18,19 @@ chrome.runtime.onMessage.addListener((m) => {
   if (m?.to === 'site') { tell({ ask: true }); return; }
   if (m?.to === 'back') { learn(m.words); return; }
   if (m?.to !== 'all') return; const on = m.s && (m.state === 'live' || m.state === 'load'), [bg, ink] = on ? [m.s.bg, m.s.ink] : ['#a63a33', '#fbeadd'];
-  if (on && !was) tell({ playing: true }); was = !!on;
+  if (on && was !== m.s.id) tell({ playing: true, tuned: { s: m.s, at: m.at } }); was = on ? m.s.id : '';
   chrome.action.setIcon({ imageData: { 16: icon(16, bg, ink), 32: icon(32, bg, ink) } });
   chrome.action.setTitle({ title: on ? [m.s.name, m.song && `${m.song.title} · ${m.song.artist}`].filter(Boolean).join('\n') : hint() });
   chrome.action.setBadgeText({ text: m.state === 'dead' ? '!' : '' }); // with the player closed nothing else would say it
 });
-// The site, when it is open in this browser: the same favourites, and only one of the two plays.
+// The site, when it is open in this browser: the same favourites and station, and only one of the two plays.
 const site = new Set(), tell = (m) => { for (const p of site) try { p.postMessage(m); } catch { site.delete(p); } };
 chrome.runtime.onConnectExternal.addListener((p) => {
   if (!p.sender?.url?.startsWith('https://rolledbytwo.github.io/Eteris/')) { p.disconnect(); return; }
   site.add(p); p.onDisconnect.addListener(() => site.delete(p));
-  p.onMessage.addListener(async (m) => { if (m.playing) wish({ do: 'stop' }, false); if (m.hearts) { const r = await wish({ do: 'hearts', hearts: m.hearts, stations: m.stations, link: m.link }); if (r?.hearts) try { p.postMessage(r); } catch {} } });
+  p.onMessage.addListener(async (m) => { if (m.playing) await wish({ do: 'stop' }, false); if (m.hearts) { const r = await wish({ do: 'hearts', hearts: m.hearts, stations: m.stations, link: m.link, tuned: m.tuned }); if (r?.hearts) try { p.postMessage(r); } catch {} } });
 });
-let was = false;
+let was = '';
 chrome.commands.onCommand.addListener((c) => { wish({ do: c }); });
 
 // One click plays or stops, two clicks open the player. Until something was played there is nothing to play, so the first click opens it.

@@ -45,7 +45,7 @@ function pick(s, queue, of = null, spare = 0) {
   played(); moment = of; keep.set('moment', of); if (of) keep.set('lastIn', { ...keep.get('lastIn', {}), [of]: s.id }); keep.set('queue', queue); now = { s, state: 'load', song: null }; paint(); ask({ do: 'pick', s, queue, spare });
 }
 const toggle = () => { if (!now.s) { enter(moments.do[0]); return; } now = { ...now, state: on() ? 'off' : 'load' }; paint(); ask({ do: now.state === 'load' ? 'play' : 'stop' }); };
-const hop = (by) => { if (keep.get('queue', []).length) ask({ do: by }); };
+const hop = (by) => { if (by === 'next' || keep.get('queue', []).length) ask({ do: by }); };
 $('play').onclick = $('name').onclick = toggle; $('prev').onclick = () => hop('prev'); $('next').onclick = () => hop('next'); arrows($('prev'), $('next'));
 $('vol').value = keep.get('vol', 0.8); const knob = () => { const v = +$('vol').value; $('vol').style.setProperty('--v', v ? (Math.max(1, Math.round(v * 8)) * 4 - 0.5) / 31 : 0); }; knob(); // whole bars
 $('vol').oninput = () => { knob(); keep.set('vol', +$('vol').value); if (on()) wish({ do: 'vol', v: +$('vol').value }, false); };

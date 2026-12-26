@@ -25,7 +25,7 @@ import { logo } from './seen.js';
 import { arrows, stretch } from './face.js';
 import { keyIn, sharing } from './share.js';
 import { linking } from './link.js';
-import { beside, hearts } from './beside.js';
+import { beside, later, hearts } from './beside.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -336,7 +336,7 @@ function slim() {
 const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
 function pick(id, tap) {
   const s = byId.get(id), same = id === cur; if (!s) return;
-  if (!same) { cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
+  if (!same) { if (id !== keep.get('last')) { keep.set('lastAt', cur || tap ? Date.now() : 0); twin.soon(); } cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
   if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
@@ -522,6 +522,7 @@ const share = sharing(keep, () => [...favs], async (on, off) => { for (const id 
 // The small player in this same Chrome
 const ledger = hearts(keep, () => keep.get('favs', []));
 const twin = beside({ book: ledger, link: () => share.link, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, busy: () => state === 'live',
+  tuned: () => ({ s: byId.get(cur), at: keep.get('lastAt', 0) }), tune(x) { if (!cur || !later(x, keep.get('lastAt', 0)) || blockedKept(x.s)) return; learn([x.s]); pick(x.s.id); keep.set('lastAt', Math.min(x.at, Date.now())); },
   take(list, on, off) { learn(list.filter((s) => s && typeof s.name === 'string' && Array.isArray(s.streams) && !blockedKept(s))); takeFavs(on, off).then(() => { for (const id of on) if (favs.has(id)) share.mark(id, true); for (const id of off) share.mark(id, false); }); } });
 const link = linking({ t, share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
 { const [x, y] = $('share').lastElementChild.children; x.textContent = t.share; y.textContent = t.share2; $('share').onclick = () => { $('set').close(); link.give(); }; }
@@ -653,7 +654,7 @@ sound.onState((s) => {
 });
 function changed(s) {
   if (s === 'live') want = true; else if (s === 'off') want = false;
-  if (s === 'live') { spare = 0; keep.set('quiet', false); if (state !== 'live') queueMicrotask(twin.playing); }
+  if (s === 'live') { spare = 0; keep.set('quiet', false); if (!keep.get('lastAt')) keep.set('lastAt', Date.now()); if (state !== 'live') queueMicrotask(twin.playing); }
   if (!SNAP && (s === 'live' || s === 'dead')) { state = s; alive.played(cur, s === 'live'); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
@@ -928,7 +929,7 @@ function begin() {
   const shared = location.hash, asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
   home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
   newcomer = land !== 'LT' && !h && !last;
-  if (!newcomer) pick(known ?? 'm1');
+  if (!newcomer) { pick(known ?? 'm1'); if (h === cur && h !== last) keep.set('lastAt', Date.now()); }
   const wanted = h && !byId.has(h) ? open(h) : null;
   if (byCar || keep.get('car')) drive(true);
   else if (keep.get('car') === undefined) inCar().then((yes) => { if (yes && !car) drive(true, true); }); // leaving car mode by hand is remembered too

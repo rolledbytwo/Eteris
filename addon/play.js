@@ -7,14 +7,14 @@ import { parseSong, readIcy, watcher } from '../src/data/icy.js';
 import { blockedKept } from '../src/data/blocked.js';
 import * as keep from './keep.js';
 import { surprise } from './room.js';
-import { hearts } from '../src/scripts/beside.js';
+import { hearts, later } from '../src/scripts/beside.js';
 
 const SONGS = 'https://eteris-songs.rolledbytwo.workers.dev/songs';
 Hls.DefaultConfig.enableWorker = false; // an extension may not make programs of its own while it runs
 let s = keep.get('last', null), queue = keep.get('queue', []), state = 'off', song = null, spare = 0, asked = 0, quiet = false; const fresh = watcher();
 if (s && blockedKept(s)) s = null; queue = queue.filter((x) => !blockedKept(x));
 
-const now = () => ({ s, state, song, lost: sound.lost });
+const now = () => ({ s, state, song, lost: sound.lost, at: keep.get('lastAt', 0) });
 const tell = () => { chrome.runtime.sendMessage({ to: 'all', ...now() }).catch(() => {}); card(); return now(); };
 sound.setVolume(keep.get('vol', 0.8));
 sound.onState((x) => {
@@ -23,7 +23,7 @@ sound.onState((x) => {
 });
 function play(to) {
   if (to && to.id !== s?.id) { s = to; song = null; asked = 0; quiet = false; }
-  if (!s) return; keep.set('last', s); caches.open('played').catch(() => {}); sound.play(s); globe.count(s); ask();
+  if (!s) return; if (!keep.get('lastAt') || keep.get('last', null)?.id !== s.id) keep.set('lastAt', Date.now()); keep.set('last', s); caches.open('played').catch(() => {}); sound.play(s); globe.count(s); ask();
 }
 const wants = () => state === 'live' || state === 'load';
 function hop(by) { const i = queue.findIndex((x) => x.id === s?.id); if (queue.length) play(queue[(i + by + queue.length + (i < 0 && by < 0 ? 1 : 0)) % queue.length]); }
@@ -45,9 +45,13 @@ const does = {
     }
     // Linked to other devices there: linked here too, as the same one, so it need not wait for the site to be open.
     const was = keep.get('share', null), l = m.link; if (l && /^[\w-]{22}$/.test(l.key) && l.key !== was?.key) keep.set('share', { key: l.key, me: String(l.me), favs: book.read() }); else if (l === null && was) keep.set('share', null);
-    return { hearts: book.read(), stations: keep.get('favs', []) };
+    // The station chosen last on the site is the one here too. What plays here is left alone.
+    if (!wants() && later(m.tuned, keep.get('lastAt', 0)) && !blockedKept(m.tuned.s)) {
+      s = m.tuned.s; song = null; asked = 0; quiet = false; state = 'off'; keep.set('last', s); keep.set('lastAt', Math.min(m.tuned.at, Date.now())); caches.open('played').catch(() => {}); tell();
+    }
+    return { hearts: book.read(), stations: keep.get('favs', []), tuned: { s, at: keep.get('lastAt', 0) } };
   },
-  next() { spare = 4; hop(1); }, prev() { spare = 0; hop(-1); },
+  next() { if (queue.length < 2) return does.random(); spare = 4; hop(1); }, prev() { spare = 0; hop(-1); },
   vol(m) { sound.setVolume(m.v); keep.set('vol', m.v); },
 };
 export async function told(m) { return await does[m.do]?.(m) ?? now(); }
