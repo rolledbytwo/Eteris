@@ -1,3 +1,4 @@
+import { rect } from './rect.js';
 // TV remotes. Arrows walk between the things on screen, OK presses them, and the
 // channel, next and previous buttons change the station.
 export const isTv = () => new URLSearchParams(location.search).has('tv')
@@ -17,6 +18,8 @@ const NAMES = {
 };
 export const keyOf = (e) => NAMES[e.key] ?? (e.key && e.key !== 'Unidentified' && !/^XF86/.test(e.key) ? e.key : NUMBERS[e.keyCode] ?? e.key);
 
+// The frame is where the arrows are, or else where the pointer is, never both.
+const mode = (arrows) => { byKeys = arrows; document.documentElement.classList.toggle('pointing', !arrows); };
 const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 // `picking` is an open menu, or an equalizer slider taken hold of with OK.
 let last = null, picking = null, aim = null;
@@ -26,22 +29,22 @@ addEventListener('focusin', (e) => { last = e.target; if (aim && aim !== e.targe
 addEventListener('change', (e) => { if (e.target.matches('select')) hold(null); });
 
 const inside = () => document.querySelector('dialog[open]') ?? document;
-const seen = (el) => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== 'hidden'; };
+const seen = (el) => { const r = rect(el); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== 'hidden'; };
 const targets = () => [...inside().querySelectorAll('a[href], button, input, select, [tabindex="0"]')].filter((el) => !el.disabled && el.tabIndex >= 0 && el.id !== 'scale' && seen(el));
 // A list row can lie under the header that stays on top of it.
 const covered = (el) => {
-  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const r = rect(el), x = r.left + r.width / 2, y = r.top + r.height / 2;
   if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return true;
   const top = document.elementFromPoint(x, y); return !top || !(el.contains(top) || top.closest('label')?.contains(el) || top.contains(el));
 };
 function step([dx, dy]) {
-  byKeys = true; if (aim) { last = aim; lock(null); }
+  mode(true); if (aim) { last = aim; lock(null); }
   const all = targets(), from = all.includes(document.activeElement) ? document.activeElement : all.includes(last) ? last : null;
   if (!from) { go(all.find((el) => el.id === 'play') ?? all[0]); return; }
-  const a = from.getBoundingClientRect(), found = [];
+  const a = rect(from), found = [];
   for (const el of all) {
     if (el === from) continue;
-    const b = el.getBoundingClientRect();
+    const b = rect(el);
     // How far ahead, and how far off to the side.
     const ahead = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : dy > 0 ? b.top - a.bottom : a.top - b.bottom;
     if (ahead < -4) continue;
@@ -91,7 +94,7 @@ function nearest(x, y, under) {
   const hit = on && (all.includes(on) ? on : all.find((el) => on.contains(el))); if (hit) return hit;
   let best = null, least = REACH;
   // What is held already keeps its hold until something else is clearly nearer.
-  for (const el of all) { const d = apart(el.getBoundingClientRect(), x, y) - (el === aim ? 18 : 0); if (d < least && !covered(el)) { least = d; best = el; } }
+  for (const el of all) { const d = apart(rect(el), x, y) - (el === aim ? 18 : 0); if (d < least && !covered(el)) { least = d; best = el; } }
   return best;
 }
 export function point() {
@@ -99,12 +102,12 @@ export function point() {
   const main = document.querySelector('main');
   addEventListener('mousemove', (e) => {
     if (e.movementX === 0 && e.movementY === 0) return; // the page scrolled under a still pointer
-    ({ clientX: x, clientY: y, target: under } = e); byKeys = false; edge();
+    ({ clientX: x, clientY: y, target: under } = e); mode(false); edge();
     if (due) return; due = true; requestAnimationFrame(() => { due = false; if (!picking) lock(nearest(x, y, under instanceof Element ? under : null)); });
   });
   // TV browsers have no way to scroll a list with the pointer, so resting at its edge does it.
   function edge() {
-    const r = main.getBoundingClientRect(), top = main.querySelector('header').getBoundingClientRect().bottom, inX = x > r.left && x < r.right && !document.querySelector('dialog[open]');
+    const r = rect(main), top = rect(main.querySelector('header')).bottom, inX = x > r.left && x < r.right && !document.querySelector('dialog[open]');
     const way = !inX ? 0 : y > r.bottom - 60 ? 1 : y > top && y < top + 34 && main.scrollTop > 0 ? -1 : 0;
     if (way !== drift) { drift = way; since = performance.now(); if (way) requestAnimationFrame(roll); }
   }

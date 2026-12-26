@@ -33,7 +33,7 @@ h1 span{display:block}
 #line .seek{grid-area:1/2/3/3;align-self:center;height:40px;padding:0 12px;border:2.5px solid var(--ink);font-size:.86em;font-weight:750}.seek::after{content:"";display:inline-block;width:12px;height:6px;margin-inline-start:8px;vertical-align:.12em;background:conic-gradient(from -45deg at 50% 100%,currentColor 90deg,transparent 0)}
 .keys{display:flex;align-items:center;gap:4px;margin-top:6px}
 .keys button{height:48px;min-width:46px;flex:none}
-#tuner{cursor:pointer}#name{user-select:none;-webkit-user-select:none}.top,.keys,#scale{cursor:default}@media(hover:hover){#tuner:has(#name:hover,.weave:hover) #play{outline:3px solid var(--ink);outline-offset:3px}}
+#tuner{cursor:pointer}#name{user-select:none;-webkit-user-select:none}.top,.keys,#scale{cursor:default}@media(hover:hover){html:not(.tv) #tuner:has(#name:hover,.weave:hover) #play{outline:3px solid var(--ink);outline-offset:3px}}
 #play{width:76px;background:var(--ink);color:var(--bg);margin-right:6px}#play svg{width:28px;height:28px}
 #play .stop,[data-sound=live] #play .go,[data-sound=load] #play .go{display:none}[data-sound=live] #play .stop,[data-sound=load] #play .stop{display:block}
 [data-sound=load] #play svg{animation:blink .7s steps(2) infinite}@keyframes blink{50%{opacity:.35}}
@@ -47,7 +47,7 @@ h1 span{display:block}
 .run span{bottom:1px;font-size:13px;font-variant-numeric:tabular-nums;font-stretch:75%}
 #stops i{bottom:20px;width:3px;height:18px;background:currentColor}
 #needle{top:0;bottom:19px;width:7px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .35s cubic-bezier(.2,.9,.3,1.1),transform .35s}
-.grip #needle,#tuner:has(.grip){transition:none}
+.grip #needle{transition:none}#tuner:has(.grip){transition:none}
 
 main{overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--hair) transparent}
 header{position:sticky;top:0;z-index:1;background:var(--page);border-bottom:1px solid var(--hair);padding-top:env(safe-area-inset-top,0)}
@@ -120,7 +120,7 @@ main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(s
 main li{position:relative}main li>a[data-id]{padding-right:calc(var(--side) + 40px)!important}
 .heart{position:absolute;right:calc(var(--side) - 16px);top:0;bottom:0;width:50px;display:flex;align-items:center;justify-content:center;color:var(--soft)}
 .heart svg{width:21px;height:21px;margin:0;fill:none;stroke:currentColor;stroke-width:2.2}.heart[aria-pressed=true]{color:var(--text)}.heart[aria-pressed=true] svg{fill:currentColor}
-li:has(>a[aria-current]) .heart{color:var(--ink)}.heart:focus-visible{outline-offset:-5px}
+li>a[aria-current]~.heart{color:var(--ink)}.heart:focus-visible{outline-offset:-5px}
 @media(hover:hover){.heart[aria-pressed=false]{opacity:.45}li:hover>.heart,.heart:focus-visible{opacity:1!important}}
 /* The listener's own page */
 #me{--pad:18px}#sash{display:block;width:100%;height:51px;image-rendering:pixelated}
@@ -138,7 +138,7 @@ li:has(>a[aria-current]) .heart{color:var(--ink)}.heart:focus-visible{outline-of
 /* The window is enlarged by --big, and so are vw and vh inside it, so divide them back */
 dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/var(--big,1) - 24px);max-height:calc(100dvh/var(--big,1) - 24px);box-sizing:border-box;padding:26px 24px 22px;border:5px solid var(--ink);background:var(--bg);color:var(--ink);zoom:var(--big,1)}dialog::backdrop{background:#000a}
 #nap h2{font-size:27px;line-height:1.15}#nap p{margin:0 0 18px;font-size:18px}#nap div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-#nap button{width:100%;min-height:62px;padding:8px;border:2.5px solid var(--ink);font-size:20px;font-weight:750}#nap button[aria-pressed=true],#nap button:active{background:var(--ink);color:var(--bg)}@media(hover:hover){#nap button:hover{background:var(--ink);color:var(--bg)}}
+#nap button{width:100%;min-height:62px;padding:8px;border:2.5px solid var(--ink);font-size:20px;font-weight:750}#nap button[aria-pressed=true],#nap button:active{background:var(--ink);color:var(--bg)}@media(hover:hover){html:not(.tv) #nap button:hover{background:var(--ink);color:var(--bg)}}
 @media(max-height:430px){#nap{padding:12px 18px}#nap p{display:none}#nap button{min-height:44px}#nap h2{font-size:22px}#nap div{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}}
 /* Settings */
 .gear{flex:none;height:46px;display:flex;align-items:center;gap:8px;font-weight:750}.gear svg{width:22px;height:22px}.tabs{display:flex}.tabs nav{flex:1}.tabs .gear{display:none;height:44px;justify-content:flex-end;width:calc(31px + var(--side));padding-right:calc(var(--side) - 1px)}.tabs .gear svg{margin:0}
@@ -154,7 +154,7 @@ dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/va
 .fader{position:relative;width:54px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:650;user-select:none;-webkit-user-select:none}.fader output{font-variant-numeric:tabular-nums;font-weight:750;font-size:17px}.fader>span{font-stretch:76%}
 .cloth{position:relative;width:51px;height:162px;cursor:ns-resize;touch-action:none}.cloth div{position:absolute;inset:0;overflow:hidden}.cloth canvas{width:51px;height:auto;animation:none}.dim{opacity:.26}.lit{clip-path:inset(calc((1 - var(--v,.5))*100%) 0 0 0)}
 .cloth i{position:absolute;left:-4px;right:-4px;height:11px;margin-top:-5px;top:calc((1 - var(--v,.5))*100%);background:var(--ink);box-shadow:0 0 0 3px var(--bg)}
-.fader input{position:absolute;inset:0;opacity:0;pointer-events:none}.fader:has(:focus-visible) .cloth{outline:2px solid;outline-offset:7px}
+.fader input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.fader:has(:focus-visible) .cloth{outline:2px solid;outline-offset:7px}
 #presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#presets button{min-height:50px;padding:4px 6px;border:2px solid;font-weight:750;line-height:1.1}
 #set button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .switch{position:relative;display:block;width:100%;min-height:62px;padding:9px 76px 9px 0;text-align:start;border-bottom:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}.s-c{margin-top:8px}.switch b,.switch small{display:block}.switch b{font-size:18px;font-weight:750}.switch small{font-size:14px}
@@ -191,7 +191,10 @@ body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav button{min-width:32px}
 /* On a TV the remote moves a frame, which has to be seen from the sofa */
-.tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px;right:calc(var(--side) - 23px)}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) :is(a,button):focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
+.tv :focus,.tv .aim{outline:4px solid currentColor;outline-offset:3px}.tv.pointing :focus:not(.aim){outline:none}.tv .find :focus,.tv .find .aim{outline-offset:-3px}.tv .heart{width:64px;right:calc(var(--side) - 23px)}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) :is(a,button):focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}
+/* A pointer left lying somewhere paints nothing on a TV: only what the frame is on looks different */
+.tv #moments [data-moment]:hover i,.tv #families button:hover i{opacity:.16}.tv #moments [data-moment]:focus i,.tv #families button:focus i{opacity:.5}.tv li:hover:not(:focus-within)>.heart[aria-pressed=false]{opacity:.45!important}.tv :is(#list,#far,#ranks) a:hover:not(:focus):not([aria-current]){background:none}.tv .find .lang select{width:calc(100% + 9px);background-position:right 9px center}.tv .find .gear{padding-inline:9px 12px;margin-inline:3px -12px}
+.tv .vol{display:none}.tv .fader:focus-within .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
 @media(min-width:1600px) and (max-width:2199px){.tv #app{--big:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv :is(main,.top,#line,.keys){zoom:var(--big)}}
 @media(forced-colors:active){[aria-pressed=true],[aria-current],[aria-checked=true]{outline:2px solid Highlight;outline-offset:-2px}#needle{background:Highlight;forced-color-adjust:none}}
 /* Chromecast */
@@ -208,7 +211,7 @@ nav button{min-width:32px}
 #seek h2{margin:0;padding:14px 18px 12px;font-size:19px;line-height:1.25;border-bottom:5px solid}#seek h2>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seek h2 span{font-size:16px;font-weight:500}
 #seek :is(a,button){display:flex;align-items:center;width:100%;min-height:48px;box-sizing:border-box;padding:0 18px;font-size:18px;font-weight:700;color:inherit;text-decoration:none;text-align:start}#seek [hidden]{display:none}
 #seek a+a,#copy{border-top:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent)}#copy{font-weight:500!important}
-@media(hover:hover){#seek :is(a,button):hover{background:var(--ink);color:var(--bg)}}#seek :is(a,button):is(:active,:focus-visible){background:var(--ink);color:var(--bg);outline-offset:-6px}
+@media(hover:hover){html:not(.tv) #seek :is(a,button):hover{background:var(--ink);color:var(--bg)}}#seek :is(a,button):is(:active,:focus-visible){background:var(--ink);color:var(--bg);outline-offset:-6px}
 @media(max-height:480px){#seek{width:min(420px,calc(100vw - 16px))}#seek div{display:grid;grid-template-columns:1fr 1fr}#seek h2{padding-block:8px}#seek :is(a,button){min-height:44px}}
 .tv #seek{width:min(420px,calc(100vw/var(--big,1) - 32px));margin:auto}
 /* The random station button: the dice only where there is room for it */
@@ -226,10 +229,10 @@ nav button{min-width:32px}
 #night .sun,#night[aria-pressed=true] .moon{display:none}#night[aria-pressed=true] .sun{display:inline}
 /* Random station in the car: a big button above the list. On the smallest screens the dice alone */
 .gates #dice{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--text);border:2px solid var(--hair);background:var(--field)}#dice svg{width:36px;height:36px;flex:none;margin:0}
-#drive{container-type:inline-size}@container(max-width:660px){.gates:has([data-road]:not([hidden])) #dice{flex:0 0 76px}.gates:has([data-road]:not([hidden])) #dice span{display:none}}@container(max-width:440px){.gates{gap:8px;padding-inline:10px}.gates button{font-size:21px;padding:0 2px}.gates #leave,.gates:has([data-road]:not([hidden])) #dice{flex-basis:58px}}
+#drive{container-type:inline-size}@container(max-width:660px){[data-road]:not([hidden])~#dice{flex:0 0 76px}.gates [data-road]:not([hidden])~#dice span{display:none}}@container(max-width:440px){.gates{gap:8px;padding-inline:10px}.gates button{font-size:21px;padding:0 2px}.gates #leave,.gates [data-road]:not([hidden])~#dice{flex-basis:58px}}
 @media(max-width:560px) and (orientation:landscape){#skip{display:flex;min-width:40px;padding:0 6px}#skip svg{display:block}#skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @container(max-width:460px){.far .keys{gap:0}.far .keys button{min-width:30px;padding-inline:4px}.far #play{width:52px}.far #skip{min-width:38px;padding:0 4px;margin-left:4px}.far #skip svg{width:22px;height:22px;margin:auto}.far .vol{margin-left:8px}.far #vol{min-width:0}}@media(max-width:300px),(max-width:600px) and (orientation:landscape){.far #skip{display:none!important}}@container(max-width:300px){.gates button{font-size:17px!important}}
-@container(min-width:560px) and (max-width:600px){#app:has(#cast:not([hidden])) #fav .long{display:none}}
+@container(min-width:560px) and (max-width:600px){#cast:not([hidden])~#fav .long{display:none}}
 /* The volume: steps that fill up. The thumb is there for the finger, only unseen. */
 .keyed .vol{gap:14px;font-weight:700}
 .keyed #vol{appearance:none;margin:0;flex:0 1 141px;width:141px;max-width:141px;height:36px;cursor:pointer;background:linear-gradient(90deg,var(--ink) calc(var(--v)*100%),color-mix(in srgb,var(--ink) 30%,transparent) 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 47 12' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 11h3v1h-3z'/%3E%3Cpath d='M4 10h3v2h-3z'/%3E%3Cpath d='M8 9h3v3h-3z'/%3E%3Cpath d='M12 8h3v4h-3z'/%3E%3Cpath d='M16 7h3v5h-3z'/%3E%3Cpath d='M20 6h3v6h-3z'/%3E%3Cpath d='M24 5h3v7h-3z'/%3E%3Cpath d='M28 4h3v8h-3z'/%3E%3Cpath d='M32 3h3v9h-3z'/%3E%3Cpath d='M36 2h3v10h-3z'/%3E%3Cpath d='M40 1h3v11h-3z'/%3E%3Cpath d='M44 0h3v12h-3z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 47 12' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 11h3v1h-3z'/%3E%3Cpath d='M4 10h3v2h-3z'/%3E%3Cpath d='M8 9h3v3h-3z'/%3E%3Cpath d='M12 8h3v4h-3z'/%3E%3Cpath d='M16 7h3v5h-3z'/%3E%3Cpath d='M20 6h3v6h-3z'/%3E%3Cpath d='M24 5h3v7h-3z'/%3E%3Cpath d='M28 4h3v8h-3z'/%3E%3Cpath d='M32 3h3v9h-3z'/%3E%3Cpath d='M36 2h3v10h-3z'/%3E%3Cpath d='M40 1h3v11h-3z'/%3E%3Cpath d='M44 0h3v12h-3z'/%3E%3C/svg%3E") 0 0/100% 100%}
@@ -275,7 +278,7 @@ main{--side:18px}@media(min-width:600px){main{--side:28px}}@media(max-width:899p
 @container(max-width:860px){.keyed .vol{gap:0}.keyed .vol span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:340px) and (orientation:portrait),(max-width:739px) and (orientation:landscape){.keyed:not(.car) .keys{gap:10px}}@media(max-width:330px) and (orientation:landscape){.keyed :is(#prev,#next){display:none}}
 @container(max-width:600px){.keyed:not(.car) #skip{gap:8px}.keyed #skip b{font-size:16px;font-stretch:76%}.keyed #skip svg{width:22px;height:22px}}@container(max-width:460px){.keyed:not(.car) .keys{gap:12px}.far.keyed:not(.car) .keys{gap:9px}}@container(max-width:357px){.keyed:not(.car) .keys{gap:8px}.keyed:not(.car) #skip{gap:6px}.keyed #skip svg{width:20px;height:20px}}
-@media(hover:hover){.keyed:not(.car) #prev:hover svg{translate:-3px}.keyed:not(.car) #next:hover svg{translate:3px}.keyed:not(.car) #skip:hover b{text-decoration:underline;text-underline-offset:3px}}
+@media(hover:hover){html:not(.tv) .keyed:not(.car) #prev:hover svg{translate:-3px}html:not(.tv) .keyed:not(.car) #next:hover svg{translate:3px}html:not(.tv) .keyed:not(.car) #skip:hover b{text-decoration:underline;text-underline-offset:3px}}
 .car.keyed :is(#prev,#next) svg{width:69px;height:45px}@container(min-width:560px){.car.keyed :is(#prev,#next) svg{width:92px;height:60px}}
 /* The player on phones is pulled up from a bar. sheet.js moves the layers */
 #app.sheet{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;overflow:hidden;overflow:clip}

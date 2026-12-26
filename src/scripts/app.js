@@ -1,5 +1,6 @@
 import './bring.js'; // first, so everything below finds what it brings
 import * as handset from './phone.js';
+import { rect } from './rect.js';
 import { byKeys, isTv, keyOf, point, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
@@ -72,7 +73,7 @@ function speak() {
   snug(); addEventListener('resize', snug); document.fonts?.ready.then(snug);
 }
 // On computers all the tabs show at once. In languages with long words they get narrower letters, so that they stay on one line.
-function snug() { const n = $('kinds'); n.classList.remove('snug'); n.classList.toggle('snug', innerWidth >= 900 && n.offsetHeight > 60); }
+function snug() { const n = $('kinds'); n.classList.remove('snug'); n.style.fontStretch = ''; if (innerWidth < 900 || n.offsetHeight <= 60) return; n.classList.add('snug'); for (const w of [84, 78, 72, 66, 60, 56]) { n.style.fontStretch = w + '%'; if (n.offsetHeight <= 60) return; } }
 
 /* Rows */
 function row(s) {
@@ -392,7 +393,7 @@ function hunt(g, from) {
   d.style.cssText = ''; d.showModal();
   if (tv) return; // in the middle there, easier to see from a sofa
   // Next to the button that opened it: above when there is more room above.
-  const a = from.getBoundingClientRect(), b = d.getBoundingClientRect(), k = b.width / d.offsetWidth, fit = (x, size, all) => clamp(x, 8, Math.max(8, all - size - 8)) / k;
+  const a = rect(from), b = rect(d), k = b.width / d.offsetWidth, fit = (x, size, all) => clamp(x, 8, Math.max(8, all - size - 8)) / k;
   const top = a.bottom + 6 + b.height <= innerHeight - 8 ? a.bottom + 6 : a.top - 6 - b.height;
   d.style.margin = 0; d.style.left = fit(a.right - b.width, b.width, innerWidth) + 'px'; d.style.top = fit(top, b.height, innerHeight) + 'px';
 }
@@ -493,8 +494,8 @@ if (!tv && !SNAP) {
   // Rows in view, each with how near it is to the mouse or the last touch, or else to the upper part of the list.
   const inView = () => {
     if (car || document.querySelector('dialog[open]')) return [];
-    const b = box.getBoundingClientRect(), eye = y > b.top && y < b.bottom ? y : b.top + b.height / 3;
-    return [...box.querySelectorAll('a[data-id]')].flatMap((a) => { const c = a.getBoundingClientRect(), s = byId.get(a.dataset.id); return c.height && c.top >= b.top - 9 && c.bottom <= b.bottom + 9 && s && s.id !== cur ? [[s, 1 / (1 + Math.abs(c.top + c.height / 2 - eye) / 120), globe.shaky(s)]] : []; });
+    const b = rect(box), eye = y > b.top && y < b.bottom ? y : b.top + b.height / 3;
+    return [...box.querySelectorAll('a[data-id]')].flatMap((a) => { const c = rect(a), s = byId.get(a.dataset.id); return c.height && c.top >= b.top - 9 && c.bottom <= b.bottom + 9 && s && s.id !== cur ? [[s, 1 / (1 + Math.abs(c.top + c.height / 2 - eye) / 120), globe.shaky(s)]] : []; });
   };
   const wake = alive.watch({ look: inView, saved: keep.get('alive'), save: (x) => keep.set('alive', x) });
   new MutationObserver(wake).observe($('list'), { childList: true }); new MutationObserver(wake).observe($('far'), { childList: true });
@@ -537,7 +538,7 @@ function knob(v) { $('vol').value = v; $('vol').style.setProperty('--v', $('vol'
 knob(keep.get('vol', 0.8)); sound.setVolume(+$('vol').value);
 $('vol').oninput = () => { knob($('vol').value); sound.setVolume(+$('vol').value); if (!device) keep.set('vol', +$('vol').value); };
 // A press beside a dialog closes it.
-for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
+for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { const r = rect(d); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
 
 /* Car mode: few things, all of them large. Next and previous go through the stations on screen. */
 let car = false, road = [], way = 'mine', night = false, awake, left = 'all'; // `left`: the tab to come back to
@@ -619,7 +620,7 @@ function fit() {
 }
 faders.forEach((f, i) => {
   const cloth = f.children[1], put = (g) => { if (g !== fx.gains[i]) tuneTo({ gains: fx.gains.map((x, j) => (j === i ? g : x)) }); };
-  const at = (e) => { const r = cloth.getBoundingClientRect(); put(clamp(Math.round(10 - (20 * (e.clientY - r.top)) / r.height), -10, 10)); };
+  const at = (e) => { const r = rect(cloth); put(clamp(Math.round(10 - (20 * (e.clientY - r.top)) / r.height), -10, 10)); };
   cloth.onpointerdown = (e) => { e.preventDefault(); cloth.setPointerCapture(e.pointerId); at(e); };
   cloth.onpointermove = (e) => { if (cloth.hasPointerCapture(e.pointerId)) at(e); };
   f.onclick = (e) => e.preventDefault(); f.children[2].oninput = (e) => put(+e.target.value);
@@ -730,7 +731,7 @@ function along(by) { const l = dial(), i = l.findIndex((s) => s.id === cur); if 
 let near = null;
 function slide(e) {
   const l = dial(); if (!l.length) return;
-  const r = track.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1);
+  const r = rect(track), x = clamp((e.clientX - r.left) / r.width, 0, 1);
   near = l.reduce((a, b) => (Math.abs(spot(b) - x) < Math.abs(spot(a) - x) ? b : a));
   const off = clamp(Math.abs(spot(near) - x) / 0.024, 0, 1);
   if (near.id !== cur) { cur = near.id; paint(); fill(); }

@@ -1,1 +1,2 @@
-import { ready } from './tongue.js'; ready.then(() => import('./app.js'));
+import { dressed } from './older.js'; import { ready } from './tongue.js';
+Promise.all([ready, dressed]).then(() => import('./app.js'));
