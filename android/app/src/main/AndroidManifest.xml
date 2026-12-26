@@ -25,12 +25,20 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
-      <!-- A shared station opens here. The download page does not: that one belongs in a browser. -->
+      <!-- A shared station opens here: /Eteris/lietus/. The download page, /Eteris/app/, does not: that one belongs in a browser.
+           A pattern cannot leave a word out, so names of four letters and more, of one and two, and of three other than "app" stand apart.
+           Android 11 and older does not know the last kind and opens those in the browser. -->
       <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" android:host="rolledbytwo.github.io" android:path="/Eteris/" />
+        <data android:pathPattern="/Eteris/....*/" />
+        <data android:pathPattern="/Eteris/./" />
+        <data android:pathPattern="/Eteris/../" />
+        <data android:pathAdvancedPattern="/Eteris/[b-z0-9][a-z0-9-][a-z0-9]/" tools:targetApi="31" />
+        <data android:pathAdvancedPattern="/Eteris/a[a-oq-z0-9-][a-z0-9]/" tools:targetApi="31" />
+        <data android:pathAdvancedPattern="/Eteris/ap[a-oq-z0-9]/" tools:targetApi="31" />
       </intent-filter>
     </activity>
     <receiver android:name=".Widget" android:exported="false" android:label="@string/name">

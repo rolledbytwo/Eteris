@@ -73,22 +73,27 @@ public class Widget extends AppWidgetProvider {
     SharedPreferences s = kept(c); Page p = Page.now(); boolean on = p != null && (p.playing || p.trying), tall = h >= 116;
     int back = s.getInt("back", c.getColor(R.color.start)), ink = s.getInt("ink", 0xfffbeadd); float dp = c.getResources().getDisplayMetrics().density;
     String name = s.getString("name", "Eteris"), song = p != null && p.trying ? c.getString(p.lost() ? R.string.offline : R.string.load) : s.getString(on ? "song" : "about", ""); // silent, it tells no song
-    RemoteViews v = new RemoteViews(c.getPackageName(), tall ? R.layout.widget_tall : R.layout.widget_low);
+    // Both arrows or none: with one alone a station skipped by mistake could not be found again. Narrow places get smaller keys.
+    boolean both = w >= (tall ? 164 : 250), narrow = tall && both && w < 240;
+    RemoteViews v = new RemoteViews(c.getPackageName(), narrow ? R.layout.widget_narrow : tall ? R.layout.widget_tall : R.layout.widget_low);
     v.setInt(R.id.back, "setColorFilter", back); v.setInt(R.id.plate, "setColorFilter", ink);
     v.setInt(R.id.sign, "setColorFilter", back); v.setImageViewResource(R.id.sign, on ? R.drawable.key_pause : R.drawable.key_play);
     v.setContentDescription(R.id.play, c.getString(on ? R.string.pause : R.string.play));
 
     // What there is no room for is left out, the words last.
-    boolean prev = tall ? w >= 210 : w >= 330, next = tall || w >= 190; int belt = tall ? (h >= 150 ? 34 : 17) : h >= 84 ? 17 : 0, line = belt > 0 ? 3 : 0;
-    v.setViewVisibility(R.id.prev, prev ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.next, next ? View.VISIBLE : View.GONE);
+    int belt = tall ? (h >= 150 ? 34 : 17) : h >= 84 ? 17 : 0, line = belt > 0 ? 3 : 0;
+    for (int id : new int[] {R.id.prev, R.id.next}) v.setViewVisibility(id, both ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.belt, belt == 17 ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.line, line > 0 ? View.VISIBLE : View.GONE); if (tall) v.setViewVisibility(R.id.belt2, belt == 34 ? View.VISIBLE : View.GONE);
     if (belt > 0) { v.setImageViewBitmap(belt == 34 ? R.id.belt2 : R.id.belt, belt(s.getString("cloth", ""), w, belt, dp, ink)); v.setInt(R.id.line, "setColorFilter", ink); }
-    int wide = tall ? w - 28 : w - 22 - 56 - (next ? 58 : 0) - (prev ? 58 : 0) - 10, high = tall ? h - belt - line - 12 - 10 - 52 - 14 : h - belt - line - 16;
+    int arrow = narrow ? (w - 28 - 52 - 20) / 2 : tall ? (w - 28 - 84 - 28) / 2 : w >= 330 ? 48 : 34, pad = w >= 330 ? 5 : 4;
+    int wide = tall ? w - 28 : w - 22 - 56 - (both ? 2 * (arrow + 2 * pad) + 6 : 0) - 10, high = tall ? h - belt - line - 12 - 10 - 52 - 14 : h - belt - line - 16;
     v.setImageViewBitmap(R.id.words, wide < 56 ? belt(s.getString("cloth", ""), Math.min(Math.max(17, wide), Math.max(17, Math.min(high, 34))), Math.max(17, Math.min(high, 34)), dp, ink) : words(c, name, song, wide, Math.max(24, high), dp, ink, tall)); // a piece of cloth where a name could not be read
     v.setContentDescription(R.id.words, song.isEmpty() ? name : name + ", " + song);
-    int arrow = tall ? (w - 28 - 84 - (prev ? 28 : 14)) / (prev ? 2 : 1) : 48;
-    if (prev) { v.setImageViewBitmap(R.id.prev, arrow(arrow, dp, ink, true)); v.setOnClickPendingIntent(R.id.prev, key(c, "previoustrack", 21)); }
-    if (next) { v.setImageViewBitmap(R.id.next, arrow(arrow, dp, ink, false)); v.setOnClickPendingIntent(R.id.next, key(c, "nexttrack", 22)); }
+    if (both) {
+      if (!tall) for (int id : new int[] {R.id.prev, R.id.next}) v.setViewPadding(id, Math.round(pad * dp), 0, Math.round((id == R.id.next ? pad + 6 : pad) * dp), 0);
+      v.setImageViewBitmap(R.id.prev, arrow(arrow, dp, ink, true)); v.setOnClickPendingIntent(R.id.prev, key(c, "previoustrack", 21));
+      v.setImageViewBitmap(R.id.next, arrow(arrow, dp, ink, false)); v.setOnClickPendingIntent(R.id.next, key(c, "nexttrack", 22));
+    }
     v.setOnClickPendingIntent(R.id.play, key(c, on ? "pause" : "play", on ? 23 : 24));
     v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(c, 0, new Intent(c, Home.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE));
     return v;
@@ -128,25 +133,27 @@ public class Widget extends AppWidgetProvider {
     for (String w : name.trim().split("\\s+")) { int n = out.size() - 1; if (n >= 0 && out.get(n).length() + 1 + w.length() <= most) out.set(n, out.get(n) + " " + w); else out.add(w); }
     return out;
   }
+  /** Whether the last line reaches below the others, so that the song under it needs more room. */
+  private static boolean low(List<String> l) { return l.get(l.size() - 1).matches(".*[gjpqyQ,ųįęą].*"); }
   static Bitmap words(Context c, String name, String song, int w, int h, float dp, int ink, boolean tall) {
     int W = Math.round(w * dp), H = Math.round(h * dp); Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); TextPaint p = pen(c, ink);
     boolean two = !song.isEmpty() && h >= 34; float small = two ? (tall ? 15 : 13) * dp : 0, gap = two ? (tall ? 9 : 6) * dp : 0, room = H - small - gap;
     // As many lines as make the letters largest. Letters are told apart from 11 dp on, below that the name is cut.
     List<String> best = null; float size = 0; p.setTextSize(100); shape(p, 60, 850);
     for (int most : new int[] {40, 20, 14, 9, 4}) {
-      List<String> l = split(name, most); float s = Math.min(room / ((l.size() - 1) * 0.92f + 0.95f), 64 * dp); for (String x : l) s = Math.min(s, 100f * W / Math.max(1, ink(p, x).width()));
+      List<String> l = split(name, most); float s = Math.min(room / ((l.size() - 1) * 0.92f + 0.95f + (two && low(l) ? 0.14f : 0)), 64 * dp); for (String x : l) s = Math.min(s, 100f * W / Math.max(1, ink(p, x).width()));
       if (s > size * 1.12f) { size = s; best = l; }
     }
     if (best == null) best = split(name, 40);
     size = Math.max(size * 0.98f, Math.min(12 * dp, room / 0.95f)); p.setTextSize(size); shape(p, 50, 850);
     for (int i = 0; i < best.size(); i++) if (ink(p, best.get(i)).width() > W) best.set(i, TextUtils.ellipsize(best.get(i), p, W, TextUtils.TruncateAt.END).toString());
-    int cap = Math.max(ink(p, "H").height(), -ink(p, best.get(0)).top); float whole = cap + (best.size() - 1) * 0.92f * size + (two ? gap + small : 0), y = Math.max(0, (H - whole) / 2) + cap; if (tall) y = cap;
+    int cap = Math.max(ink(p, "H").height(), -ink(p, best.get(0)).top); float under = two && low(best) ? size * 0.14f : 0, whole = cap + (best.size() - 1) * 0.92f * size + (two ? gap + small + under : 0), y = Math.max(0, (H - whole) / 2) + cap; if (tall) y = cap;
     for (String x : best) {
       shape(p, 50, 850); float a = ink(p, x).width(); shape(p, 150, 850); float z = ink(p, x).width();
       shape(p, z < a * 1.3f ? 84 : z <= W ? 150 : Math.max(50, Math.min(150, 50 + 100 * (W - a) / (z - a) - 1)), 850); // letters of other alphabets keep their width
       Rect r = ink(p, x); if (r.width() > W) shape(p, 50, 850); g.drawText(x, -ink(p, x).left, y, p); y += 0.92f * size;
     }
-    if (two) { shape(p, 84, 650); p.setTextSize(small); String line = TextUtils.ellipsize(song, p, W, TextUtils.TruncateAt.END).toString(); g.drawText(line, -ink(p, line).left, y - 0.92f * size + gap + small * 0.86f + (best.get(best.size() - 1).matches(".*[gjpqyQ,].*") ? size * 0.14f : 0), p); }
+    if (two) { shape(p, 84, 650); p.setTextSize(small); String line = TextUtils.ellipsize(song, p, W, TextUtils.TruncateAt.END).toString(); g.drawText(line, -ink(p, line).left, y - 0.92f * size + gap + small * 0.86f + under, p); }
     return b;
   }
 }

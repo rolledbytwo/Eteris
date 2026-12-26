@@ -86,8 +86,8 @@ public class Radio extends Service {
 
   /** Its card was swiped away while silent. */
   private void away(Page p) { if (p.playing) return; if (p.seen()) stopSelf(); else p.end(); }
-  /** The window was swiped away: a radio that plays goes on, a silent one ends. */
-  @Override public void onTaskRemoved(Intent i) { Page p = Page.now(); if (p == null || !p.playing) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); } }
+  /** The window was swiped away: whoever does that is done listening, so it ends, as Spotify does. Home, another app and the lock screen leave it playing. */
+  @Override public void onTaskRemoved(Intent i) { Page p = Page.now(); stopForeground(STOP_FOREGROUND_REMOVE); if (p != null) p.close(); stopSelf(); }
 
   @Override public void onDestroy() {
     on = null; later.removeCallbacks(rest); unregisterReceiver(unplugged); awake.release(); wifi.release(); session.release(); Widget.draw(this);

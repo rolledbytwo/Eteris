@@ -11,8 +11,8 @@ android {
     applicationId 'io.github.rolledbytwo.eteris' // can never change once it is on Google Play
     minSdk 26
     targetSdk 36
-    versionCode 5 // one more for every version, and the same in now.android in src/data/apps.json
-    versionName '1.2.0'
+    versionCode 6 // one more for every version, and the same in now.android in src/data/apps.json
+    versionName '1.2.1'
   }
   if (key) signingConfigs {
     upload { storeFile file(key); storePassword System.getenv('ETERIS_KEY_PASSWORD'); keyAlias 'eteris'; keyPassword System.getenv('ETERIS_KEY_PASSWORD') }

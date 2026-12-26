@@ -44,6 +44,11 @@ sh('cmd statusbar expand-notifications'); await W(2500); see('2-card'); sh('cmd 
 sh('input keyevent KEYCODE_SLEEP'); await W(12000); ok('screen off: plays on', media().state === 3 && sounds()); await key('next'); ok('next with the screen off', await until(async () => media().state === 3 && await hash() !== h0));
 sh('input keyevent KEYCODE_WAKEUP'); await W(1500); see('3-lock'); sh('wm dismiss-keyguard'); await W(1500);
 sh(`am start -W -n ${APP}/.Home -a android.intent.action.VIEW -d 'https://rolledbytwo.github.io/Eteris/#lietus'`); await W(2500); ok('a shared station opens in it', await hash() === '#lietus' && top().startsWith(APP), await hash());
+sh(`am start -W -n ${APP}/.Home -a android.intent.action.VIEW -d 'https://rolledbytwo.github.io/Eteris/zip-fm/?lt'`); ok('one shared by its name too', await until(async () => await hash() === '#zip', 9000) && top().startsWith(APP) && media().state === 3, `${await page('location.href')}`);
+{ const api = +sh('getprop ro.build.version.sdk'); if (api > 30) sh(`pm set-app-links --package ${APP} 2 all`);
+  const takes = (p) => sh(`cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://rolledbytwo.github.io/Eteris/${p}'`).includes(APP);
+  const want = ['', 'lietus/', 'lt/', 'zip-fm/?lt', 'radio-93dda347/', ...(api > 30 ? ['m-1/', 'nrj/', 'abc/'] : [])], wrong = [...want.filter((p) => !takes(p)), ...['app/', 'share/lt.png'].filter(takes)]; ok('takes links to stations, not to the download page', !wrong.length, wrong.join(' ')); }
+sh(`am start -W -n ${APP}/.Home -a android.intent.action.VIEW -d 'https://rolledbytwo.github.io/Eteris/lietus/'`); await until(async () => await hash() === '#lietus', 9000);
 await page('[...document.querySelectorAll(".gear")].find(e=>e.offsetWidth)?.click()'); await W(700); const dlg = await page('!!document.querySelector("dialog[open]")'); sh('input keyevent KEYCODE_BACK'); await W(1200);
 ok('back closes the settings', dlg && await page('!document.querySelector("dialog[open]")') && top().startsWith(APP), `${dlg}`);
 await page('document.querySelector("#mini>div").click()'); await W(1200); see('4-poster');
@@ -51,8 +56,8 @@ sh('settings put system accelerometer_rotation 0; settings put system user_rotat
 sh('cmd uimode night yes'); await W(3500); see('6-night'); ok('night: the page goes dark and plays on', await page('matchMedia("(prefers-color-scheme:dark)").matches') === true && await hash() === '#lietus' && media().state === 3); sh('cmd uimode night no'); await W(2000);
 for (let i = 0; i < 4 && top().startsWith(APP); i++) { sh('input keyevent KEYCODE_BACK'); await W(1300); } ok('back at the end steps aside, plays on', !top().startsWith(APP) && media().state === 3, top());
 const swipe = async () => { const id = /Task\{[^}]*#(\d+)[^}]*rolledbytwo/.exec(adb('shell', 'dumpsys activity recents'))?.[1] ?? /taskId=(\d+): io\.github\.rolledbytwo/.exec(adb('shell', 'am stack list'))?.[1]; sh(`am stack remove ${id}`); await W(4000); return id; };
-ok('swiped away while it plays: plays on', await swipe() && media().state === 3 && sounds());
-await key('pause'); sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${APP}/.Home`); await W(5000); ok('opens again', top().startsWith(APP) && !!await hash()); await key('pause'); await W(500); await swipe(); await W(1500); ok('swiped away while silent: ends', media().state !== 3 && !sounds());
+ok('swiped away while it plays: ends', await swipe() && await until(() => media().state !== 3 && !sounds(), 5000), `${media().state}`);
+sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${APP}/.Home`); await until(async () => media().state === 3 && await hash(), 25000); ok('opens again', top().startsWith(APP) && !!await hash()); await key('pause'); await W(500); await swipe(); await W(1500); ok('swiped away while silent: ends', media().state !== 3 && !sounds());
 
 // The small player on the home screen: put there from the settings of the page, then used with the app gone.
 // It may stand on the second screen, and Home pressed once more would lead back to the first.
@@ -67,7 +72,7 @@ await W(2000); await key('pause'); sh('input keyevent KEYCODE_HOME'); await W(30
 const seen = nodes().filter((n) => n.id.startsWith(APP)); ok('it is on the home screen', seen.some((n) => /^play$/i.test(n.desc)) && seen.some((n) => /next/i.test(n.desc)), JSON.stringify(seen.map((n) => [n.id.split('/')[1], n.desc, n.w, n.h])));
 await swipe(); await W(2500); ok('the app is gone', media().state !== 3 && !sounds());
 await tap(mine(/^play$/i)); await W(1200); see('10-widget-start'); ok('play on it, with the app gone: plays', await until(() => media().state === 3 && sounds(), 40000), `${media().state} ${top()}`); await W(2500); see('11-widget-plays'); ok('no window opens', !top().startsWith(APP), top());
-const w0 = await hash(); await tap(mine(/next/i)); ok('next on it', await until(async () => { const h = await hash(); return h && h !== w0; }), w0); await W(3000); see('12-widget-next');
+const w0 = await hash(); await tap(mine(/next/i)); ok('next on it', await until(async () => { const h = await hash(); return h && h !== w0; }), w0); await W(3000); see('12-widget-next'); await tap(mine(/previous/i)); ok('and back', await until(async () => await hash() === w0), w0); await W(1500);
 await tap(mine(/^pause$/i)); ok('pause on it', await until(() => media().state === 2)); await W(1500); ok('and it shows play again', nodes().some(mine(/^play$/i)));
 sh(`am kill ${APP}; am force-stop com.android.chrome`); await W(1500); await tap(mine(/^play$/i)); ok('play again', await until(() => media().state === 3 && sounds(), 40000));
 sh('cmd uimode night yes'); await W(2500); see('13-widget-night'); sh('cmd uimode night no');

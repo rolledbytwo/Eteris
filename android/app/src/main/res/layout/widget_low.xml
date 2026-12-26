@@ -6,8 +6,8 @@
     <ImageView android:id="@+id/line" android:layout_width="match_parent" android:layout_height="3dp" android:importantForAccessibility="no" android:src="@drawable/square" android:scaleType="fitXY" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="8dp" android:paddingTop="8dp" android:paddingBottom="8dp">
       <ImageView android:id="@+id/words" android:layout_width="0dp" android:layout_height="match_parent" android:scaleType="fitStart" tools:ignore="ContentDescription" android:layout_weight="1" android:layout_marginEnd="10dp" />
-      <ImageView android:id="@+id/prev" android:layout_width="48dp" android:layout_height="match_parent" android:scaleType="center" android:contentDescription="@string/prev" android:layout_marginEnd="10dp" />
-      <ImageView android:id="@+id/next" android:layout_width="48dp" android:layout_height="match_parent" android:scaleType="center" android:contentDescription="@string/next" android:layout_marginEnd="10dp" />
+      <ImageView android:id="@+id/prev" android:layout_width="wrap_content" android:layout_height="match_parent" android:scaleType="center" android:contentDescription="@string/prev" />
+      <ImageView android:id="@+id/next" android:layout_width="wrap_content" android:layout_height="match_parent" android:scaleType="center" android:contentDescription="@string/next" />
       <FrameLayout android:id="@+id/play" android:layout_width="56dp" android:layout_height="match_parent" ><ImageView android:id="@+id/plate" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/square" android:scaleType="fitXY" /><ImageView android:id="@+id/sign" android:layout_width="26dp" android:layout_height="26dp" android:importantForAccessibility="no" android:layout_gravity="center" android:src="@drawable/key_play" /></FrameLayout>
     </LinearLayout>
   </LinearLayout>

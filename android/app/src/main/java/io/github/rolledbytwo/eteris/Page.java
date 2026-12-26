@@ -99,6 +99,8 @@ class Page {
   boolean seen() { return home != null; }
   /** Nothing plays and nobody looks: let go of it all. */
   void end() { if (home != null) return; later.removeCallbacksAndMessages(null); web.destroy(); one = null; app.stopService(new Intent(app, Radio.class)); Widget.draw(app); }
+  /** Swiped away, whether it plays or not. Android tells the service and the window of it in no set order. */
+  void close() { playing = trying = false; wanted = null; if (home != null) leave(home, true); else end(); }
   /** From the widget, with no window: the page gets the size of the screen, as if it was there. */
   void start(String button) {
     DisplayMetrics d = app.getResources().getDisplayMetrics(); web.measure(View.MeasureSpec.makeMeasureSpec(d.widthPixels, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(d.heightPixels, View.MeasureSpec.EXACTLY)); web.layout(0, 0, d.widthPixels, d.heightPixels);
@@ -125,7 +127,8 @@ class Page {
     try { return Integer.parseInt(p.versionName.split("\\.")[0]) < OLDEST ? p.packageName : null; } catch (NumberFormatException e) { return null; }
   }
   private void go(String url) { fresh = broken = talks = false; address = url; asked = SystemClock.elapsedRealtime(); web.loadUrl(url); }
-  private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && ("/Eteris/".equals(u.getPath()) || "/Eteris".equals(u.getPath())); }
+  /** The site, a station's own address (/Eteris/lietus/) or a language's (/Eteris/lt/). Not the download page: that one belongs in a browser. */
+  private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().matches("/Eteris(/(?!app/?$)[a-z0-9-]+)?/?"); }
   private void outside(Uri u) {
     if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return;
     try { app.startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException e) { /* nothing on this phone opens it */ }
