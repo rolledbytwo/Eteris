@@ -31,6 +31,6 @@ chrome.action.onClicked.addListener(async () => {
   second = setTimeout(() => { second = null; toggle(); }, 350);
   if (!await caches.has('played') || await chrome.action.getBadgeText({}) === '!') { if (second) { clearTimeout(second); second = null; show(); } } // or when the station does not answer: there is another to pick
 });
-// The same with the right button.
-chrome.runtime.onInstalled.addListener(() => { chrome.contextMenus.removeAll(() => { for (const [id, or] of [['open', 'Open Eteris'], ['toggle', 'Play or stop'], ['next', 'Next station']]) chrome.contextMenus.create({ id, title: chrome.i18n.getMessage(id) || or, contexts: ['action'] }); }); });
-chrome.contextMenus.onClicked.addListener(({ menuItemId }) => { if (menuItemId === 'open') show(); else if (menuItemId === 'toggle') toggle(); else wish({ do: menuItemId }); });
+// The right button: only what a click does not do.
+chrome.runtime.onInstalled.addListener(() => { chrome.contextMenus.removeAll(() => { for (const [id, or] of [['open', 'Open Eteris'], ['next', 'Next station']]) chrome.contextMenus.create({ id, title: chrome.i18n.getMessage(id) || or, contexts: ['action'] }); }); });
+chrome.contextMenus.onClicked.addListener(({ menuItemId }) => { if (menuItemId === 'open') show(); else wish({ do: menuItemId }); });

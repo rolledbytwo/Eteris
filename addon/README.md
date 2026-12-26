@@ -9,4 +9,4 @@ A button next to the address bar. Press it, press play, and the radio goes on wi
 `node addon/build.mjs` makes `addon/dist`, the folder to load in Chrome, and `addon/eteris-chrome.zip`.
 One click plays or stops, two clicks open the player. The first click ever opens it, as nothing was played yet.
 
-It asks for `offscreen` (playing with no page open) and `contextMenus` (open, play and next under the right button). None of them shows a warning. It sees no pages and no history.
+It asks for `offscreen` (playing with no page open) and `contextMenus` (open and next under the right button). None of them shows a warning. It sees no pages and no history.
