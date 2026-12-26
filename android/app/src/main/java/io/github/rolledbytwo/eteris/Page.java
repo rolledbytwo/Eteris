@@ -168,6 +168,7 @@ class Page {
       if (m.has("up")) { up = Color.parseColor(m.getString("up")); down = Color.parseColor(m.getString("down")); web.setBackgroundColor(up); if (home != null) home.paint(up, down); }
       if (m.has("awake") && home != null) home.awake(m.getBoolean("awake"));
       if (m.has("copy")) app.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Eteris", m.getString("copy")));
+      if (m.has("share") && home != null) home.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, m.getString("share")).putExtra(Intent.EXTRA_TITLE, m.optString("title")), null));
       if (m.has("name")) { name = m.getString("name"); title = m.getString("title"); artist = m.getString("artist"); }
       if (m.has("art")) art = m.getString("art");
       if (m.has("playing")) playing = m.getBoolean("playing");
