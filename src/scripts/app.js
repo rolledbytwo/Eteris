@@ -966,7 +966,12 @@ for (const x of Object.keys(moments)) pool(x).catch(() => {});
 new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header'));
 addEventListener('hashchange', () => linked(location.hash) || open(location.hash.slice(1)));
 handset.onCan((what) => { if (what !== 'pin') return; pair('pin', 'pin', 'pin2'); $('pin').hidden = false; $('pin').onclick = () => { $('set').close(); handset.pin(); }; });
-handset.onOpen((u) => { if (linked(u.hash)) return; if (u.hash.length > 1) { want = true; open(u.hash.slice(1)); } if (u.searchParams.has('car')) drive(true); });
+handset.onOpen(async (u) => {
+  if (linked(u.hash)) return; if (u.searchParams.has('car')) drive(true);
+  let id = u.hash.slice(1); const page = /^[a-z0-9-]+(?=\/?$)/.exec(u.pathname.slice(HOME.length))?.[0];
+  if (!id && page) try { const r = await fetch(`${HOME}${page}/`); id = r.ok ? /<html[^>]* data-id="([^"]+)"/.exec(await r.text())?.[1] ?? '' : '~' + page; } catch {} // a station's own address: its page says which one it is
+  if (id) { want = true; open(id); }
+});
 // The phone's back button closes what is open, one thing at a time. With nothing left the app steps aside.
 handset.onBack(() => {
   const d = [...document.querySelectorAll('dialog[open]')].at(-1); if (d) { d.close(); return true; }
