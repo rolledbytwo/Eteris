@@ -16,3 +16,4 @@ main ul{margin:0;padding:0;list-style:none}#mine-t{display:flex;align-items:base
 #note{margin:0;padding:0 18px}#note:not(:empty){padding-block:12px}
 #going{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 18px 18px!important}
 main{scrollbar-width:thin}#moments [aria-current=true]::after{display:none!important}:is(#mine,#list) button:focus-visible{outline-offset:-4px}
+header+#one#one{margin:0 18px 6px;border-top:0;border-bottom:2px solid var(--hair);min-height:54px;padding-block:4px 8px}

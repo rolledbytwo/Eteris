@@ -73,7 +73,9 @@ $('same').textContent = t.share; $('same').onclick = async () => { $('same').dis
 
 /* What a click on the button does */
 { const [b, small] = $('one').children; b.textContent = t.oneClick; small.textContent = t.oneClick2; }
-$('one').setAttribute('aria-checked', (await chrome.storage.local.get('oneClick')).oneClick === true);
+const picked = (await chrome.storage.local.get('oneClick')).oneClick; $('one').setAttribute('aria-checked', picked === true);
+// Right under the search until it was tried, or seen a few times: at the bottom nobody finds it. After that it keeps out of the way down there.
+if (picked === undefined && keep.get('oneSeen', 0) < 8) { keep.set('oneSeen', keep.get('oneSeen', 0) + 1); document.querySelector('main header').after($('one')); }
 $('one').onclick = () => { const on = $('one').getAttribute('aria-checked') !== 'true'; $('one').setAttribute('aria-checked', on); chrome.storage.local.set({ oneClick: on }); };
 
 /* Moments, picked by hand in data/moments.json */
