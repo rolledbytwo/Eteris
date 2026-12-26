@@ -15,19 +15,21 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** The small player for the home screen. It keeps the last station by itself, so it looks right also when nothing else of the app runs. */
 public class Widget extends AppWidgetProvider {
   private static final int TILE = 17, TURN = 36; // threads across the cloth, and along it until it repeats
   private static Typeface letters;
-  private static String drawn = "";
+  private static String drawn = "", told = "";
 
   @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) one(c, m, id); }
   @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { one(c, m, id); }
@@ -45,7 +47,10 @@ public class Widget extends AppWidgetProvider {
       if (!p.art.equals(drawn)) { drawn = p.art; look(p.art, e); }
       e.apply();
     }
-    AppWidgetManager m = AppWidgetManager.getInstance(c); for (int id : m.getAppWidgetIds(new ComponentName(c, Widget.class))) one(c, m, id);
+    AppWidgetManager m = AppWidgetManager.getInstance(c); int[] ids = m.getAppWidgetIds(new ComponentName(c, Widget.class));
+    // Drawn anew the cloth would start its way from the beginning, so not when nothing is different.
+    String now = Arrays.toString(ids) + kept.getAll() + (p == null ? "" : p.playing + " " + p.trying + " " + p.lost()); if (now.equals(told)) return;
+    told = now; for (int id : ids) one(c, m, id);
   }
   private static SharedPreferences kept(Context c) { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
 
@@ -84,7 +89,7 @@ public class Widget extends AppWidgetProvider {
     int belt = tall ? (h >= 150 ? 34 : 17) : h >= 84 ? 17 : 0, line = belt > 0 ? 3 : 0;
     for (int id : new int[] {R.id.prev, R.id.next}) v.setViewVisibility(id, both ? View.VISIBLE : View.GONE);
     v.setViewVisibility(R.id.belt, belt == 17 ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.line, line > 0 ? View.VISIBLE : View.GONE); if (tall) v.setViewVisibility(R.id.belt2, belt == 34 ? View.VISIBLE : View.GONE);
-    if (belt > 0) { v.setImageViewBitmap(belt == 34 ? R.id.belt2 : R.id.belt, belt(s.getString("cloth", ""), w, belt, dp, ink)); v.setInt(R.id.line, "setColorFilter", ink); }
+    if (belt > 0) { cloth(c, v, belt == 34 ? R.id.belt2 : R.id.belt, belt(s.getString("cloth", ""), w + 80, belt, dp, ink), Math.max(1, Math.round(belt * dp / TILE)), p != null && p.playing); v.setInt(R.id.line, "setColorFilter", ink); }
     int arrow = narrow ? (w - 28 - 52 - 20) / 2 : tall ? (w - 28 - 84 - 28) / 2 : w >= 330 ? 48 : 34, pad = w >= 330 ? 5 : 4;
     int wide = tall ? w - 28 : w - 22 - 56 - (both ? 2 * (arrow + 2 * pad) + 6 : 0) - 10, high = tall ? h - belt - line - 12 - 10 - 52 - 14 : h - belt - line - 16;
     v.setImageViewBitmap(R.id.words, wide < 56 ? belt(s.getString("cloth", ""), Math.min(Math.max(17, wide), Math.max(17, Math.min(high, 34))), Math.max(17, Math.min(high, 34)), dp, ink) : words(c, name, song, wide, Math.max(24, high), dp, ink, tall)); // a piece of cloth where a name could not be read
@@ -100,6 +105,12 @@ public class Widget extends AppWidgetProvider {
   }
   private static PendingIntent key(Context c, String b, int n) { return PendingIntent.getForegroundService(c, n, Radio.pressed(c, b), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); }
 
+  /** While the radio plays the cloth goes by thread by thread, like on the site. The home screen turns the steps by itself, only while it is looked at. */
+  private static void cloth(Context c, RemoteViews v, int id, Bitmap b, int thread, boolean on) {
+    boolean still = !on || Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0; // somebody asked their phone not to move things
+    v.removeAllViews(id);
+    for (int i = TURN; i >= (still ? TURN : 1); i--) { RemoteViews s = new RemoteViews(c.getPackageName(), R.layout.widget_step); s.setImageViewBitmap(R.id.step, b); s.setViewPadding(R.id.step, i % TURN * thread, 0, 0, 0); v.addView(id, s); }
+  }
   /** The cloth as a belt, whole threads only, so that it stays sharp. */
   private static Bitmap belt(String cloth, int w, int h, float dp, int ink) {
     int px = Math.max(1, Math.round(h * dp / TILE)), W = Math.round(w * dp); Bitmap b = Bitmap.createBitmap(W, px * TILE, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); Paint p = new Paint(); p.setColor(ink);

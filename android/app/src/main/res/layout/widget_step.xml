@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One step of the moving cloth: the same picture, further along. It begins one whole turn outside the edge. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/step" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginLeft="-80dp" android:importantForAccessibility="no" android:scaleType="matrix" tools:ignore="RtlHardcoded" />
