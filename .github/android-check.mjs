@@ -51,6 +51,10 @@ sh(`am start -W -n ${APP}/.Home -a android.intent.action.VIEW -d 'https://rolled
 sh(`am start -W -n ${APP}/.Home -a android.intent.action.VIEW -d 'https://rolledbytwo.github.io/Eteris/lietus/'`); await until(async () => await hash() === '#lietus', 9000);
 await page('[...document.querySelectorAll(".gear")].find(e=>e.offsetWidth)?.click()'); await W(700); const dlg = await page('!!document.querySelector("dialog[open]")'); sh('input keyevent KEYCODE_BACK'); await W(1200);
 ok('back closes the settings', dlg && await page('!document.querySelector("dialog[open]")') && top().startsWith(APP), `${dlg}`);
+const nodes = () => { sh('uiautomator dump /sdcard/u.xml'); return [...sh('cat /sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(([n]) => { const g = (k) => new RegExp(` ${k}="([^"]*)"`).exec(n)?.[1] ?? '', [x, y, r, d] = (g('bounds').match(/\d+/g) ?? []).map(Number); return { text: g('text'), desc: g('content-desc'), pack: g('package'), id: g('resource-id'), x: (x + r) / 2, y: (y + d) / 2, w: r - x, h: d - y }; }); };
+// To a friend
+{ const slug = await page('location.hash'); await page('document.querySelector("#send").click()'); const chats = await until(() => /chooser|resolver/i.test(top()), 9000); await W(1500); see('6-share'); 
+  const shown = nodes().map((n) => n.text).join(' | '); ok('a station goes to a friend: Android opens its list of chats', chats && /rolledbytwo\.github\.io\/Eteris\//.test(shown), `${slug} ${top()} ${shown.slice(0, 300)}`); sh('input keyevent KEYCODE_BACK'); await W(1500); ok('back from it: plays on', top().startsWith(APP) && media().state === 3, top()); }
 await page('document.querySelector("#mini>div").click()'); await W(1200); see('4-poster');
 sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await W(3500); see('5-side'); ok('turned on its side: same page, plays on', await hash() === '#lietus' && media().state === 3); sh('settings put system user_rotation 0'); await W(2500);
 sh('cmd uimode night yes'); await W(3500); see('6-night'); ok('night: the page goes dark and plays on', await page('matchMedia("(prefers-color-scheme:dark)").matches') === true && await hash() === '#lietus' && media().state === 3); sh('cmd uimode night no'); await W(2000);
@@ -61,7 +65,6 @@ sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -
 
 // The small player on the home screen: put there from the settings of the page, then used with the app gone.
 // It may stand on the second screen, and Home pressed once more would lead back to the first.
-const nodes = () => { sh('uiautomator dump /sdcard/u.xml'); return [...sh('cat /sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(([n]) => { const g = (k) => new RegExp(` ${k}="([^"]*)"`).exec(n)?.[1] ?? '', [x, y, r, d] = (g('bounds').match(/\d+/g) ?? []).map(Number); return { text: g('text'), desc: g('content-desc'), pack: g('package'), id: g('resource-id'), x: (x + r) / 2, y: (y + d) / 2, w: r - x, h: d - y }; }); };
 const tap = async (f, t = 9000) => { const n = await until(() => nodes().find(f), t); if (n) sh(`input tap ${Math.round(n.x)} ${Math.round(n.y)}`); return n; };
 const mine = (d) => (n) => n.id.startsWith(APP) && d.test(n.desc);
 sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${APP}/.Home`); await until(() => page('document.getElementById("pin")?.hidden === false'), 25000); await W(1500);
