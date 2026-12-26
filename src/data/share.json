@@ -1,17 +1,17 @@
 {
  "lt": {"ask": "Kad ir ką veiktum,", "say": "turim tam radiją.", "like": "Sportuoji, tvarkaisi, ilsiesi. Tik paspausk.", "text": "Nemokamas radijas internetu"},
- "es": {"ask": "¿Qué estás haciendo?", "say": "Hay una radio para eso.", "like": "Entrenar, limpiar, dormir. Solo toca.", "text": "Radio online gratis"},
- "de": {"ask": "Was machst du gerade?", "say": "Dafür gibt’s ein Radio.", "like": "Sport, Putzen, Einschlafen. Einfach antippen.", "text": "Kostenloses Online-Radio"},
- "fr": {"ask": "Tu fais quoi ?", "say": "Il y a une radio pour ça.", "like": "Sport, ménage, dodo. Un clic suffit.", "text": "Radio en ligne gratuite"},
+ "es": {"ask": "Hagas lo que hagas,", "say": "hay una radio para ti.", "like": "Para entrenar, limpiar o dormir. Un toque y suena.", "text": "Radio online gratis"},
+ "de": {"ask": "Egal, was du machst:", "say": "Hier läuft das Richtige.", "like": "Sport, Putzen, Einschlafen. Einfach antippen.", "text": "Kostenloses Online-Radio"},
+ "fr": {"ask": "Quoi que tu fasses,", "say": "on a la radio qu’il faut.", "like": "Sport, ménage, dodo. Un clic suffit.", "text": "Radio en ligne gratuite"},
  "it": {"ask": "Cosa stai facendo?", "say": "C’è la radio giusta.", "like": "Sport, pulizie, relax. Basta un tocco.", "text": "Radio online gratis"},
- "pt": {"ask": "O que você está fazendo?", "say": "Tem uma rádio pra isso.", "like": "Treinar, limpar, dormir. É só tocar.", "text": "Rádio online grátis"},
+ "pt": {"ask": "Pra tudo que você faz,", "say": "tem uma rádio.", "like": "Treino, faxina, sono. É só tocar.", "text": "Rádio online grátis"},
  "pl": {"ask": "Co robisz?", "say": "Mamy na to radio.", "like": "Trening, sprzątanie, sen. Wystarczy dotknąć.", "text": "Darmowe radio internetowe"},
- "uk": {"ask": "Що робиш?", "say": "Для цього є радіо.", "like": "Спорт, прибирання, сон. Просто натисни.", "text": "Безкоштовне онлайн-радіо"},
- "ru": {"ask": "Что делаешь?", "say": "Для этого есть радио.", "like": "Спорт, уборка, сон. Просто нажми.", "text": "Бесплатное онлайн-радио"},
- "tr": {"ask": "Ne yapıyorsun?", "say": "Ona göre bir radyo var.", "like": "Spor, temizlik, uyku. Dokunman yeter.", "text": "Ücretsiz internet radyosu"},
+ "uk": {"ask": "На кожну справу", "say": "знайдеться радіо.", "like": "Спорт, прибирання, сон. Натисни, і заграє.", "text": "Безкоштовне онлайн-радіо"},
+ "ru": {"ask": "На любое дело", "say": "найдётся радио.", "like": "Спорт, уборка, сон. Нажми, и заиграет.", "text": "Бесплатное онлайн-радио"},
+ "tr": {"ask": "Ne yaparsan yap,", "say": "sana göre radyo var.", "like": "Spor, temizlik, uyku. Dokunman yeter.", "text": "Ücretsiz internet radyosu"},
  "id": {"ask": "Lagi apa?", "say": "Ada radionya.", "like": "Olahraga, beres-beres, tidur. Tinggal ketuk.", "text": "Radio online gratis"},
- "ja": {"ask": "いま、何してる？", "say": "ぴったりのラジオがある。", "like": "運動、掃除、寝る前。タップするだけ。", "text": "無料のネットラジオ"},
- "ko": {"ask": "지금 뭐 해?", "say": "딱 맞는 라디오가 있어.", "like": "운동, 청소, 잠들기 전. 누르기만 하면 돼.", "text": "무료 온라인 라디오"},
- "zh": {"ask": "在做什么？", "say": "总有电台适合你。", "like": "运动、打扫、入睡，点一下就好。", "text": "免费在线电台"},
- "hi": {"ask": "अभी क्या कर रहे हो?", "say": "उसके लिए रेडियो है।", "like": "कसरत, सफ़ाई, नींद। बस एक टैप।", "text": "मुफ़्त ऑनलाइन रेडियो"}
+ "ja": {"ask": "何をしていても、", "say": "ぴったりのラジオ。", "like": "運動、掃除、寝る前。タップするだけ。", "text": "無料のネットラジオ"},
+ "ko": {"ask": "뭘 하든", "say": "딱 맞는 라디오.", "like": "운동, 청소, 잠들기 전. 누르기만 하면 돼.", "text": "무료 온라인 라디오"},
+ "zh": {"ask": "不管在做什么，", "say": "总有电台适合你。", "like": "运动、打扫、入睡，点一下就好。", "text": "免费在线电台"},
+ "hi": {"ask": "जो भी करो,", "say": "रेडियो साथ है।", "like": "कसरत, सफ़ाई, नींद। बस एक टैप।", "text": "मुफ़्त ऑनलाइन रेडियो"}
 }
