@@ -34,6 +34,7 @@ if (app) {
     set playbackState(s) { send({ playing: s === 'playing' }); },
     setActionHandler(k, f) { buttons[k] = f; },
   });
+  if (+/EterisAndroid\/(\d+)/.exec(navigator.userAgent)?.[1] >= 7) give('share', async ({ title, url }) => send({ share: url, title })); // older ones copy the link
   give('clipboard', { writeText: async (copy) => send({ copy }) });
   give('wakeLock', { request: async () => { send({ awake: true }); return { release: async () => send({ awake: false }) }; } });
   app.onmessage = (e) => {

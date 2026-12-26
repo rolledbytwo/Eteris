@@ -2,6 +2,7 @@
 // While it moves nothing is laid out again: finished layers only slide, stretch and fade, which any phone does smoothly.
 // The cloth is one piece behind it. It shows as a belt along the top edge, unrolls from there, and comes closer the higher it is pulled.
 import { bolt } from './weave.js';
+import { bare, roll } from './roll.js';
 const $ = (id) => document.getElementById(id), SLACK = 7, EDGE = 5, STIFF = 17, TILE = 68, BELT = 34; // a tile of cloth, and as it is in the belt
 const phone = matchMedia('(max-width:599px) and (orientation:portrait)'), still = matchMedia('(prefers-reduced-motion:reduce)');
 const app = $('app'), box = $('tuner'), cloth = $('weave'), plate = $('plate'), mini = $('mini'), fold = $('fold'), [grip, notch] = fold.children, name = $('name'), body = box.querySelector('.body'), main = document.querySelector('main'), run = box.querySelector('.run');
@@ -47,7 +48,7 @@ export function sash(id, bg, ink) {
 export function mind({ title, sub }) { // the bar's own words
   if (!used) return; const [b, s] = mini.querySelectorAll('b,span'); s.textContent = sub; if (b.textContent === title) return; b.textContent = title; squeeze();
 }
-function squeeze() { const b = mini.querySelector('b'); if (!b.clientWidth) return; const r = document.createRange(); r.selectNodeContents(b); for (const w of [140, 115, 95, 78, 62]) { b.style.fontStretch = w + '%'; if (r.getBoundingClientRect().width <= b.getBoundingClientRect().width) break; } }
+function squeeze() { const b = mini.querySelector('b'); if (!b.clientWidth) return; bare(b); const r = document.createRange(); r.selectNodeContents(b); for (const w of [140, 115, 95, 78, 62]) { b.style.fontStretch = w + '%'; if (r.getBoundingClientRect().width <= b.getBoundingClientRect().width) break; } }
 
 function settled() {
   const bar = at === 'bar', full = at === 'full'; turn = 0; speed = 0; app.classList.toggle('tall', full); app.classList.remove('pull');
@@ -78,6 +79,7 @@ export function lay() {
   S.tall = -1; turn = 0; h = px(at); settled(); place(h); squeeze();
 }
 export function start({ first, saved, name: draw }) {
+  roll(mini.querySelector('div'));
   used = true; tell = saved; fitName = draw; at = typeof first === 'number' || STOPS.includes(first) ? first : 'bar'; fold.hidden = mini.hidden = plate.hidden = false;
   let grab = null;
   box.addEventListener('pointerdown', (e) => {

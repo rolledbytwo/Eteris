@@ -30,6 +30,7 @@ import { keyIn, sharing } from './share.js';
 import { linking } from './link.js';
 import { beside, later, hearts, runs } from './beside.js';
 import { mark as numbered, slugs } from './names.js';
+import { roll, rollRow } from './roll.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -373,12 +374,16 @@ const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"
 // (src/build/named.js) that a chat reads the name and the picture from; the rest stand after the #, which chats never see.
 const HOME = import.meta.env.BASE_URL.replace(/\/?$/, '/'), BOT = /bot|crawl|spider|slurp|inspection|lighthouse/i.test(navigator.userAgent), OURS = new Set(stations.map((s) => s.id));
 let paged, asking; // which stations have a page: one small list, asked for once
+const pages = () => (asking ??= fetch(HOME + 'pages.bin').then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0)), () => new ArrayBuffer(0)).then((b) => { paged = new Set(new Uint32Array(b)); }));
+/** '' while it is not known yet whether it has a page. */
+function pathOf(s) {
+  const slug = slugs(s).find((x, n) => (OURS.has(s.id) && !n) || paged?.has(numbered(s.id, x))); if (!slug && !paged && !SNAP) return '';
+  return slug ? `${HOME}${slug}/${lang === 'en' ? '' : '?' + lang}` : `${HOME}${lang === 'en' ? '' : lang + '/'}#${s.id}`;
+}
 function address(s) {
   const plain = tv || around.app || BOT;
   if (plain) { history.replaceState(null, '', HOME + (extra.has('tv') ? '?tv' : '') + '#' + s.id); return; }
-  const slug = slugs(s).find((x, n) => (OURS.has(s.id) && !n) || paged?.has(numbered(s.id, x)));
-  if (!slug && !paged && !SNAP) { asking ??= fetch(HOME + 'pages.bin').then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0)), () => new ArrayBuffer(0)).then((b) => { paged = new Set(new Uint32Array(b)); const now = byId.get(cur); if (now) address(now); }); return; }
-  const to = slug ? `${HOME}${slug}/${lang === 'en' ? '' : '?' + lang}` : `${HOME}${lang === 'en' ? '' : lang + '/'}#${s.id}`;
+  const to = pathOf(s); if (!to) { if (!SNAP) pages().then(() => { const now = byId.get(cur); if (now) address(now); }); return; }
   history.replaceState(null, '', to); document.querySelector('link[rel=canonical]')?.setAttribute('href', 'https://rolledbytwo.github.io' + to);
 }
 function pick(id, tap) {
@@ -527,6 +532,7 @@ function draw() {
   want = true; step(id, 1); deal();
 }
 for (const b of [$('skip'), $('dice')]) { b.onclick = () => { spare = 4; lucky = true; draw(); }; b.onpointerenter = b.onfocus = deal; }
+for (const id of ['line', 'seek-h']) roll($(id)); for (const id of ['list', 'far', 'ranks']) rollRow($(id));
 words(() => { $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`); });
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
@@ -551,6 +557,15 @@ if (!tv && !SNAP) {
 }
 arrows($('prev'), $('next'));
 $('fav').onclick = () => like(cur);
+// To a friend: a phone opens its own list of chats, elsewhere the address is copied, and the button says so.
+let sent = 0; words(() => { $('send').setAttribute('aria-label', $('send').title = t.send); $('send').lastElementChild.textContent = t.copied; });
+$('send').onclick = async () => {
+  const s = byId.get(cur); if (!s) return; if (!pathOf(s)) await Promise.race([pages(), new Promise((r) => setTimeout(r, 1500))]);
+  const url = 'https://rolledbytwo.github.io' + (pathOf(s) || `${HOME}#${s.id}`);
+  if (navigator.share && (handset.inside || matchMedia('(pointer:coarse)').matches)) { try { await navigator.share({ title: s.name, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); } catch { return; }
+  say(t.copied); $('send').classList.add('done'); clearTimeout(sent); sent = setTimeout(() => $('send').classList.remove('done'), 2200);
+};
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
 function like(id) {

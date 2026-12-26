@@ -1,8 +1,10 @@
 // The moving picture for a full screen. Nothing on it stays in one place, so it leaves no marks on a TV:
 // the cloth flows and the words glide slowly from edge to edge.
 import { weave } from './weave.js';
+import { roll } from './roll.js';
 const box = document.getElementById('show'), cloth = box.querySelector('canvas'), words = box.querySelector('div>div'), [top, name, song, artist] = words.children;
 let clock = 0, was = '', onEnd = () => {};
+roll(words, () => [song, artist]);
 export const showing = () => box.open;
 
 const split = (s, max) => s.split(' ').reduce((o, w) => { const l = o[o.length - 1]; if (l && (l + ' ' + w).length <= max) o[o.length - 1] = l + ' ' + w; else o.push(w); return o; }, []);

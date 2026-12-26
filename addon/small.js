@@ -12,6 +12,7 @@ import { wish } from './ask.js';
 import { stationsOf } from './room.js';
 import { sharing } from '../src/scripts/share.js';
 import { hearts, runs } from '../src/scripts/beside.js';
+import { roll, rollRow } from '../src/scripts/roll.js';
 
 const SITE = 'https://rolledbytwo.github.io/Eteris/';
 const $ = (id) => document.getElementById(id), make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, more);
@@ -133,6 +134,7 @@ for (const [id, all] of [['doing', moments.do], ['digging', moments.dig], ['goin
 }));
 
 /* Words, then what plays already, else what played last */
+roll($('line')); for (const id of ['mine', 'list']) rollRow($(id));
 $('do-h').textContent = t.moments; $('go-h').textContent = t.go; $('mine-h').textContent = t.favs; $('hunt').placeholder = t.search; $('hunt').setAttribute('aria-label', t.search);
 for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['dice', `${t.skip1} ${t.skip2}`], ['vol', t.volume ?? 'Volume'], ['site', 'Eteris'], ['place', t.place], ['tongue', t.tongue]]) { $(id).setAttribute('aria-label', text); if (id !== 'vol') $(id).title = text; }
 mine = now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.s)) now.s = null; drawMine();
