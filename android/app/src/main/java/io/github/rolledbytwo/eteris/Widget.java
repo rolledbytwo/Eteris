@@ -11,8 +11,10 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -92,7 +94,9 @@ public class Widget extends AppWidgetProvider {
     if (belt > 0) { cloth(c, v, belt == 34 ? R.id.belt2 : R.id.belt, belt(s.getString("cloth", ""), w + 80, belt, dp, ink), Math.max(1, Math.round(belt * dp / TILE)), p != null && p.playing); v.setInt(R.id.line, "setColorFilter", ink); }
     int arrow = narrow ? (w - 28 - 52 - 20) / 2 : tall ? (w - 28 - 84 - 28) / 2 : w >= 330 ? 48 : 34, pad = w >= 330 ? 5 : 4;
     int wide = tall ? w - 28 : w - 22 - 56 - (both ? 2 * (arrow + 2 * pad) + 6 : 0) - 10, high = tall ? h - belt - line - 12 - 10 - 52 - 14 : h - belt - line - 16;
-    v.setImageViewBitmap(R.id.words, wide < 56 ? belt(s.getString("cloth", ""), Math.min(Math.max(17, wide), Math.max(17, Math.min(high, 34))), Math.max(17, Math.min(high, 34)), dp, ink) : words(c, name, song, wide, Math.max(24, high), dp, ink, tall)); // a piece of cloth where a name could not be read
+    Strip[] slow = new Strip[2]; boolean cloth = wide < 56; // a piece of cloth where a name could not be read
+    v.setImageViewBitmap(R.id.words, cloth ? belt(s.getString("cloth", ""), Math.min(Math.max(17, wide), Math.max(17, Math.min(high, 34))), Math.max(17, Math.min(high, 34)), dp, ink) : words(c, name, song, wide, Math.max(24, high), dp, back, ink, tall, p != null && p.playing && !calm(c) ? slow : null));
+    v.setViewPadding(R.id.words, cloth ? c.getResources().getDimensionPixelSize(R.dimen.fade) : 0, 0, 0, 0); by(c, v, R.id.name, slow[0]); by(c, v, R.id.song, slow[1]);
     v.setContentDescription(R.id.words, song.isEmpty() ? name : name + ", " + song);
     if (both) {
       if (!tall) for (int id : new int[] {R.id.prev, R.id.next}) v.setViewPadding(id, Math.round(pad * dp), 0, Math.round((id == R.id.next ? pad + 6 : pad) * dp), 0);
@@ -107,10 +111,33 @@ public class Widget extends AppWidgetProvider {
 
   /** While the radio plays the cloth goes by thread by thread, like on the site. The home screen turns the steps by itself, only while it is looked at. */
   private static void cloth(Context c, RemoteViews v, int id, Bitmap b, int thread, boolean on) {
-    boolean still = !on || Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0; // somebody asked their phone not to move things
+    boolean still = !on || calm(c);
     v.removeAllViews(id);
     for (int i = TURN; i >= (still ? TURN : 1); i--) { RemoteViews s = new RemoteViews(c.getPackageName(), R.layout.widget_step); s.setImageViewBitmap(R.id.step, b); s.setViewPadding(R.id.step, i % TURN * thread, 0, 0, 0); v.addView(id, s); }
   }
+  /** Somebody asked their phone not to move things. */
+  private static boolean calm(Context c) { return Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0; }
+
+  /** Words too long for their place: drawn twice, one behind the other. When they have gone `way`, the picture is the one from the start. */
+  private static final class Strip { Bitmap b; int top, way; }
+  /** They go by like on the site (roll.js): stand, then piece by piece until their beginning is back. */
+  private static void by(Context c, RemoteViews v, int id, Strip s) {
+    v.setViewVisibility(id, s == null ? View.GONE : View.VISIBLE); v.removeAllViews(id); if (s == null) return;
+    int piece = c.getResources().getDimensionPixelSize(R.dimen.piece), most = c.getResources().getDimensionPixelSize(R.dimen.way); v.setViewPadding(id, c.getResources().getDimensionPixelSize(R.dimen.fade), s.top, 0, 0);
+    for (int i = -1; i * piece <= s.way; i++) { RemoteViews x = new RemoteViews(c.getPackageName(), i < 1 ? R.layout.widget_stand : R.layout.widget_go); x.setImageViewBitmap(R.id.strip, s.b); x.setViewPadding(R.id.strip, most - Math.max(0, i) * piece, 0, 0, 0); v.addView(id, x); }
+  }
+  /** Written with the pen as it is, the line at `y` from the top. Fades it on both sides in the picture that lies over it. */
+  private static Strip strip(Context c, TextPaint p, String text, float y, int W, int fade, float dp, int back, Canvas over) {
+    int piece = c.getResources().getDimensionPixelSize(R.dimen.piece), most = c.getResources().getDimensionPixelSize(R.dimen.way) / piece; float size = p.getTextSize();
+    text = TextUtils.ellipsize(text, p, most * piece - 30 * dp, TextUtils.TruncateAt.END).toString(); Rect r = ink(p, text); Strip s = new Strip();
+    s.way = (int) Math.ceil((r.width() + 28 * dp) / piece) * piece; s.top = Math.max(0, (int) (y - size * 1.15f)); int low = (int) Math.ceil(y + size * 0.32f);
+    s.b = Bitmap.createBitmap(s.way + W, low - s.top, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(s.b); g.drawText(text, -r.left, y - s.top, p); g.drawText(text, s.way - r.left, y - s.top, p);
+    Paint f = new Paint(); int none = back & 0xffffff, all = fade + W; float in = 16 * dp;
+    f.setShader(new LinearGradient(0, 0, fade, 0, back, none, Shader.TileMode.CLAMP)); over.drawRect(0, s.top, fade, low, f);
+    f.setShader(new LinearGradient(all - in, 0, all, 0, none, back, Shader.TileMode.CLAMP)); over.drawRect(all - in, s.top, all, low, f);
+    return s;
+  }
+
   /** The cloth as a belt, whole threads only, so that it stays sharp. */
   private static Bitmap belt(String cloth, int w, int h, float dp, int ink) {
     int px = Math.max(1, Math.round(h * dp / TILE)), W = Math.round(w * dp); Bitmap b = Bitmap.createBitmap(W, px * TILE, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); Paint p = new Paint(); p.setColor(ink);
@@ -146,8 +173,9 @@ public class Widget extends AppWidgetProvider {
   }
   /** Whether the last line reaches below the others, so that the song under it needs more room. */
   private static boolean low(List<String> l) { return l.get(l.size() - 1).matches(".*[gjpqyQ,ųįęą].*"); }
-  static Bitmap words(Context c, String name, String song, int w, int h, float dp, int ink, boolean tall) {
-    int W = Math.round(w * dp), H = Math.round(h * dp); Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); TextPaint p = pen(c, ink);
+  /** `out` takes the name and the song when they are too long and may go by; null cuts them with dots. The picture begins a margin early, for the fading. */
+  static Bitmap words(Context c, String name, String song, int w, int h, float dp, int back, int ink, boolean tall, Strip[] out) {
+    int W = Math.round(w * dp), H = Math.round(h * dp), fade = c.getResources().getDimensionPixelSize(R.dimen.fade); Bitmap b = Bitmap.createBitmap(fade + W, H, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); TextPaint p = pen(c, ink);
     boolean two = !song.isEmpty() && h >= 34; float small = two ? (tall ? 15 : 13) * dp : 0, gap = two ? (tall ? 9 : 6) * dp : 0, room = H - small - gap;
     // As many lines as make the letters largest. Letters are told apart from 11 dp on, below that the name is cut.
     List<String> best = null; float size = 0; p.setTextSize(100); shape(p, 60, 850);
@@ -157,14 +185,19 @@ public class Widget extends AppWidgetProvider {
     }
     if (best == null) best = split(name, 40);
     size = Math.max(size * 0.98f, Math.min(12 * dp, room / 0.95f)); p.setTextSize(size); shape(p, 50, 850);
-    for (int i = 0; i < best.size(); i++) if (ink(p, best.get(i)).width() > W) best.set(i, TextUtils.ellipsize(best.get(i), p, W, TextUtils.TruncateAt.END).toString());
+    boolean by = false; if (out != null) for (String x : best) by |= ink(p, x).width() > W;
+    if (by) { best = split(name, 999); size = Math.min(room / (0.95f + (two && low(best) ? 0.14f : 0)), (tall ? 34 : 24) * dp); p.setTextSize(size); } // one line, and larger, as it may be as long as it likes
+    else for (int i = 0; i < best.size(); i++) if (ink(p, best.get(i)).width() > W) best.set(i, TextUtils.ellipsize(best.get(i), p, W, TextUtils.TruncateAt.END).toString());
     int cap = Math.max(ink(p, "H").height(), -ink(p, best.get(0)).top); float under = two && low(best) ? size * 0.14f : 0, whole = cap + (best.size() - 1) * 0.92f * size + (two ? gap + small + under : 0), y = Math.max(0, (H - whole) / 2) + cap; if (tall) y = cap;
-    for (String x : best) {
+    if (by) { shape(p, 84, 850); out[0] = strip(c, p, best.get(0), y, W, fade, dp, back, g); y += 0.92f * size; }
+    else for (String x : best) {
       shape(p, 50, 850); float a = ink(p, x).width(); shape(p, 150, 850); float z = ink(p, x).width();
       shape(p, z < a * 1.3f ? 84 : z <= W ? 150 : Math.max(50, Math.min(150, 50 + 100 * (W - a) / (z - a) - 1)), 850); // letters of other alphabets keep their width
-      Rect r = ink(p, x); if (r.width() > W) shape(p, 50, 850); g.drawText(x, -ink(p, x).left, y, p); y += 0.92f * size;
+      Rect r = ink(p, x); if (r.width() > W) shape(p, 50, 850); g.drawText(x, fade - ink(p, x).left, y, p); y += 0.92f * size;
     }
-    if (two) { shape(p, 84, 650); p.setTextSize(small); String line = TextUtils.ellipsize(song, p, W, TextUtils.TruncateAt.END).toString(); g.drawText(line, -ink(p, line).left, y - 0.92f * size + gap + small * 0.86f + under, p); }
+    if (two) { shape(p, 84, 650); p.setTextSize(small); float at = y - 0.92f * size + gap + small * 0.86f + under;
+      if (out != null && ink(p, song).width() > W) out[1] = strip(c, p, song, at, W, fade, dp, back, g);
+      else { String line = TextUtils.ellipsize(song, p, W, TextUtils.TruncateAt.END).toString(); g.drawText(line, fade - ink(p, line).left, at, p); } }
     return b;
   }
 }

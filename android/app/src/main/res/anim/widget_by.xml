@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long words on the small player: each piece of their way starts one piece to the right, where the last one ended. As long as flipInterval of "name" and "song". -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android" android:fromXDelta="100%" android:toXDelta="0" android:duration="1500" android:interpolator="@android:anim/linear_interpolator" />

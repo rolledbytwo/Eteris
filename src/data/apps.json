@@ -1,6 +1,6 @@
 {
   "ready": true,
-  "now": { "pc": "1.1.0", "android": 6 },
+  "now": { "pc": "1.1.0", "android": 7 },
   "from": "https://github.com/rolledbytwo/Eteris/releases/download/apps-1.1.0/",
   "windows": ["Eteris-win-x64.exe", 110],
   "mac": ["Eteris-mac-universal.dmg", 212],
