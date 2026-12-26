@@ -1,9 +1,11 @@
 {
-  "manifest_version": 3, "name": "Eteris radio", "short_name": "Eteris", "version": "1.1.3", "minimum_chrome_version": "127",
+  "manifest_version": 3, "name": "Eteris radio", "short_name": "Eteris", "version": "1.1.5", "minimum_chrome_version": "127",
   "description": "__MSG_about__", "default_locale": "en",
   "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" },
   "action": { "default_title": "Eteris", "default_icon": { "16": "icon-16.png", "32": "icon-32.png" } },
   "background": { "service_worker": "back.js", "type": "module" },
+  "externally_connectable": { "matches": ["https://rolledbytwo.github.io/*"] },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRuSPbF06RMVCmGGW7wbarBks0liOEvBVyVZFVlmOtGECHJ8YykNuiiIm8sWHn9qWaxPd5O8kVo5Sw3N5ZkxQNX+ts2v5Spntjkjdw01AkIPOee/O5Qpn6OAwiJN4OcXv7bvxwU5hqLQEWSf9h3IZg1uZWsbiMgTGw2xKqHH2WOtebqoZt5U5sfa7tx1KBlrHD81KNmr8vOikcqiJ1c7w8zV6cRy7tduQwbZ8PAqSOwlZtvWwtda6kU/Qmf9tW7JMhv0IEVy5La3Y4MEZQ3JYyIN3EJu6yq0r2J4KXv7TKjglOqqs/B3sh0wMUyVEOPCEbHBv9mPTAAkFh1ZB6hvOQIDAQAB",
   "permissions": ["offscreen", "contextMenus"],
   "commands": { "toggle": { "description": "__MSG_toggle__" }, "next": { "description": "__MSG_next__" } }
 }

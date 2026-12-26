@@ -11,10 +11,12 @@ cpSync(at('manifest.json'), `${out}/manifest.json`); for (const n of [16, 32, 48
 const open = JSON.parse(readFileSync(at('../pc/words.json'), 'utf8')); // the same words as in the computer app's menu
 const CODES = { pt: ['pt_BR', 'pt_PT'], zh: ['zh_CN'] };
 for (const f of readdirSync(at('../src/lang'))) {
-  const l = f.slice(0, -3), { ui } = await import(`../src/lang/${f}`); const words = { about: ui.addon, toggle: ui.addonKey, next: ui.next, open: open[l][0], hint: ui.oneClick };
+  const l = f.slice(0, -3), { ui } = await import(`../src/lang/${f}`); const words = { about: ui.addon, toggle: ui.addonKey, next: ui.next, open: open[l][0], random: open[l][5], hint: ui.oneClick };
   for (const code of CODES[l] ?? [l]) { mkdirSync(`${out}/_locales/${code}`, { recursive: true }); writeFileSync(`${out}/_locales/${code}/messages.json`, JSON.stringify(Object.fromEntries(Object.entries(words).map(([k, message]) => [k, { message }])))); }
 }
-rmSync(at('eteris-chrome.zip'), { force: true }); execFileSync('zip', ['-qrX', '../eteris-chrome.zip', '.'], { cwd: out });
+// The store gives the player its own number and wants no key in it. By hand, the key keeps the number the site knows.
+const whole = readFileSync(`${out}/manifest.json`, 'utf8'); writeFileSync(`${out}/manifest.json`, whole.replace(/  "key": .*\n/, ''));
+rmSync(at('eteris-chrome.zip'), { force: true }); execFileSync('zip', ['-qrX', '../eteris-chrome.zip', '.'], { cwd: out }); writeFileSync(`${out}/manifest.json`, whole);
 // One more without languages in the manifest, simpler to unpack by hand for a try.
 const easy = at('dist-try'), { ui } = await import('../src/lang/en.js'); rmSync(easy, { recursive: true, force: true }); cpSync(out, easy, { recursive: true }); rmSync(`${easy}/_locales`, { recursive: true });
 const plain = readFileSync(at('manifest.json'), 'utf8').replace(', "default_locale": "en"', '').replace('__MSG_about__', ui.addon).replace('__MSG_toggle__', ui.addonKey).replace('__MSG_next__', ui.next); writeFileSync(`${easy}/manifest.json`, plain);

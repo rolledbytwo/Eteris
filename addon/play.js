@@ -6,6 +6,8 @@ import { weave } from '../src/scripts/weave.js';
 import { parseSong, readIcy, watcher } from '../src/data/icy.js';
 import { blockedKept } from '../src/data/blocked.js';
 import * as keep from './keep.js';
+import { surprise } from './room.js';
+import { hearts } from '../src/scripts/beside.js';
 
 const SONGS = 'https://eteris-songs.rolledbytwo.workers.dev/songs';
 Hls.DefaultConfig.enableWorker = false; // an extension may not make programs of its own while it runs
@@ -21,17 +23,32 @@ sound.onState((x) => {
 });
 function play(to) {
   if (to && to.id !== s?.id) { s = to; song = null; asked = 0; quiet = false; }
-  if (!s) return; keep.set('last', s); sound.play(s); globe.count(s); ask();
+  if (!s) return; keep.set('last', s); caches.open('played').catch(() => {}); sound.play(s); globe.count(s); ask();
 }
 const wants = () => state === 'live' || state === 'load';
 function hop(by) { const i = queue.findIndex((x) => x.id === s?.id); if (queue.length) play(queue[(i + by + queue.length + (i < 0 && by < 0 ? 1 : 0)) % queue.length]); }
+const book = hearts(keep, () => keep.get('favs', []).map((x) => x.id));
 const does = {
   pick(m) { queue = m.queue; keep.set('queue', queue); spare = m.spare ?? 0; play(m.s); },
   play() { play(); }, stop() { sound.stop(); }, toggle() { if (wants()) sound.stop(); else play(); },
+  async random() {
+    try { const { m, all, s: to } = await surprise(s?.id); keep.set('moment', m.id); does.pick({ s: to, queue: all, spare: 4 }); }
+    catch { spare = 4; hop(1); } // no list right now: at least another one
+  },
+  // Hearts from the site in this browser. The stations come with them, so nothing has to be looked up.
+  hearts(m) {
+    const favs = keep.get('favs', []), { on, off } = book.blend(m.hearts), list = (m.stations ?? []).filter((x) => x && on.includes(x.id) && typeof x.name === 'string' && Array.isArray(x.streams) && !blockedKept(x));
+    if (list.length || off.length) {
+      keep.set('favs', [...favs.filter((x) => !off.includes(x.id)), ...list]); const far = keep.get('share', null);
+      if (far) { for (const x of list) far.favs[x.id] = [1, Date.now()]; for (const id of off) far.favs[id] = [0, Date.now()]; keep.set('share', far); } // told to the other devices when the player is opened next
+      chrome.runtime.sendMessage({ to: 'popup' }).catch(() => {});
+    }
+    return { hearts: book.read(), stations: keep.get('favs', []) };
+  },
   next() { spare = 4; hop(1); }, prev() { spare = 0; hop(-1); },
   vol(m) { sound.setVolume(m.v); keep.set('vol', m.v); },
 };
-export function told(m) { does[m.do]?.(m); return now(); }
+export async function told(m) { return await does[m.do]?.(m) ?? now(); }
 
 /* The song: the helper reads it out of the stream, as on the site */
 async function ask() {

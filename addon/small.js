@@ -8,7 +8,9 @@ import moments from '../src/data/moments.json';
 import { blockedKept } from '../src/data/blocked.js';
 import * as keep from './keep.js';
 import { wish } from './ask.js';
+import { stationsOf } from './room.js';
 import { LINK, sharing } from '../src/scripts/share.js';
+import { hearts } from '../src/scripts/beside.js';
 
 const SITE = 'https://rolledbytwo.github.io/Eteris/';
 const $ = (id) => document.getElementById(id), make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, more);
@@ -33,27 +35,29 @@ function paint() {
   for (const b of document.querySelectorAll('[data-moment]')) { const it = b.dataset.moment === moment && !!s && keep.get('queue', []).some((x) => x.id === s.id); b.setAttribute('aria-current', it); b.lastElementChild.textContent = it ? s.name : ''; }
   for (const b of document.querySelectorAll('main [data-id]')) b.setAttribute('aria-current', b.dataset.id === s?.id);
 }
-const take = (x) => { if (x?.state) { now = x; paint(); } };
-chrome.runtime.onMessage.addListener((m) => { if (m?.to === 'all') take(m); });
+const take = (x) => { if (x?.state) { now = x; moment = keep.get('moment', null); paint(); } };
+chrome.runtime.onMessage.addListener((m) => { if (m?.to === 'all') take(m); if (m?.to === 'popup') { favs = keep.get('favs', []); drawMine(); paint(); } });
+// The site in this browser hears of a heart at once
+const book = hearts(keep, () => keep.get('favs', []).map((s) => s.id)), nearby = () => chrome.runtime.sendMessage({ to: 'site' }).catch(() => {});
 const ask = async (m) => take(await wish(m));
 function pick(s, queue, of = null, spare = 0) {
-  played(); moment = of; keep.set('moment', of); keep.set('queue', queue); now = { s, state: 'load', song: null }; paint(); ask({ do: 'pick', s, queue, spare });
+  played(); moment = of; keep.set('moment', of); if (of) keep.set('lastIn', { ...keep.get('lastIn', {}), [of]: s.id }); keep.set('queue', queue); now = { s, state: 'load', song: null }; paint(); ask({ do: 'pick', s, queue, spare });
 }
 const toggle = () => { if (!now.s) { enter(moments.do[0]); return; } now = { ...now, state: on() ? 'off' : 'load' }; paint(); ask({ do: now.state === 'load' ? 'play' : 'stop' }); };
 const hop = (by) => { if (keep.get('queue', []).length) ask({ do: by }); };
 $('play').onclick = $('name').onclick = toggle; $('prev').onclick = () => hop('prev'); $('next').onclick = () => hop('next'); arrows($('prev'), $('next'));
 $('vol').value = keep.get('vol', 0.8); const knob = () => $('vol').style.setProperty('--v', $('vol').value); knob();
 $('vol').oninput = () => { knob(); keep.set('vol', +$('vol').value); if (on()) wish({ do: 'vol', v: +$('vol').value }, false); };
-$('fav').onclick = () => { const s = now.s; const had = favs.some((x) => x.id === s.id); favs = had ? favs.filter((x) => x.id !== s.id) : [...favs, s]; keep.set('favs', favs); share.mark(s.id, !had); drawMine(); paint(); };
+$('fav').onclick = () => { const s = now.s; const had = favs.some((x) => x.id === s.id); favs = had ? favs.filter((x) => x.id !== s.id) : [...favs, s]; keep.set('favs', favs); share.mark(s.id, !had); book.mark(s.id, !had); nearby(); drawMine(); paint(); };
 $('site').onclick = () => { if (on()) wish({ do: 'stop' }, false); chrome.tabs.create({ url: SITE + (now.s ? `#${now.s.id}` : '') }); window.close(); }; // it goes on there, so not here too
 
 /* Lists */
-const row = (queue) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
-function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length; $('mine-t').hidden = !!query(); $('mine').hidden = !!query(); }
+const row = (queue, of = null) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue, of) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
+function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length; $('mine-t').hidden = !!query() || !!room; $('mine').hidden = !!query() || !!room; }
 const query = () => $('hunt').value.trim();
 let ticket = 0, timer;
 $('hunt').oninput = () => {
-  const q = query(), me = ++ticket; clearTimeout(timer); document.querySelector('main').scrollTop = 0; $('moments').hidden = !!q; drawMine(); $('note').textContent = ''; if (!q) { $('list').replaceChildren(); paint(); return; }
+  const q = query(), me = ++ticket; clearTimeout(timer); document.querySelector('main').scrollTop = 0; room = null; $('inside').hidden = true; $('moments').hidden = !!q; drawMine(); $('note').textContent = ''; if (!q) { $('list').replaceChildren(); paint(); return; }
   const p = globe.plain(q), own = stations.filter((s) => globe.plain(s.name).includes(p)), show = (l) => { $('list').replaceChildren(...l.map(row(l))); paint(); };
   show(own); $('note').textContent = t.busy;
   timer = setTimeout(async () => {
@@ -67,7 +71,7 @@ $('hunt').onkeydown = (e) => { if (e.key === 'Enter') $('list').querySelector('b
 const share = sharing(keep, () => favs.map((s) => s.id), async (on, off) => {
   const far = on.filter((id) => id.startsWith('w-')), found = [...stations]; for (let i = 0; i < far.length; i += 60) found.push(...await globe.some(far.slice(i, i + 60)).catch(() => []));
   const fresh = on.map((id) => found.find((s) => s.id === id)).filter((s) => s && !blockedKept(s) && !favs.some((x) => x.id === s.id));
-  favs = [...favs.filter((s) => !off.includes(s.id)), ...fresh]; keep.set('favs', favs); drawMine(); paint();
+  favs = [...favs.filter((s) => !off.includes(s.id)), ...fresh]; keep.set('favs', favs); for (const id of off) book.mark(id, false); nearby(); drawMine(); paint();
 });
 $('same').textContent = t.share; $('same').onclick = async () => { $('same').disabled = true; try { const key = await share.open(); chrome.tabs.create({ url: LINK + key }); window.close(); } catch { $('note').textContent = t.shareOff; $('same').disabled = false; } };
 
@@ -76,20 +80,25 @@ $('one').textContent = t.oneClick; { const n = keep.get('oneSeen', 0); if (n < 6
 const played = () => caches.open('played').catch(() => {}); if (keep.get('last', null)) played(); // tells the button that a click can play
 
 /* Moments, picked by hand in data/moments.json */
-const pools = {}, pool = (box) => (pools[box] ??= globe.some([...new Set(moments[box].flatMap((m) => m.stations.map((x) => x.id)))].filter((id) => id.startsWith('w-'))).catch((e) => { delete pools[box]; throw e; }));
+let room = null, menuAt = 0; const main = document.querySelector('main');
+/** Opens the list of a moment, or closes it again. */
+function unfold(m, all) {
+  if (m && !room) menuAt = main.scrollTop; const was = room; room = m; $('inside').hidden = !m; $('moments').hidden = !!m; $('list').replaceChildren(...(m ? all.map(row(all, m.id)) : [])); drawMine(); paint();
+  if (m) $('back').lastElementChild.textContent = called(m); main.scrollTop = m ? 0 : menuAt; (m ? $('back') : document.querySelector(`[data-moment="${was.id}"]`))?.focus({ preventScroll: true });
+}
+$('back').onclick = () => unfold(null);
+// One click plays a moment and opens its stations, to pick another.
 async function enter(m) {
-  if (m.id === moment && now.s && on()) return;
-  const me = ++ticket, box = Object.keys(moments).find((k) => moments[k].includes(m)), dig = box === 'dig';
+  const me = ++ticket, dig = moments.dig.includes(m), on1 = m.id === moment && now.s && on();
   try {
-    const got = await pool(box); if (me !== ticket) return;
-    const has = new Map([...stations, ...got].map((s) => [s.id, s])), kept = (x) => favs.some((s) => s.id === x.id), ours = (x) => !x.id.startsWith('w-');
-    const all = (dig ? m.stations : [...m.stations].sort((a, b) => kept(b) - kept(a) || (here === 'LT' ? ours(b) - ours(a) : ours(a) - ours(b)))).filter((x) => has.has(x.id))
-      .map((x) => ({ ...has.get(x.id), ...(x.name ? { name: x.name } : {}), ...(x.en ? { about: called(x) } : {}), ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }));
-    if (!all.length) throw 0;
-    const last = keep.get('lastIn', {})[m.id], left = all.filter((s) => s.id !== last), s = dig ? left[Math.floor(Math.random() * left.length)] ?? all[0] : all.find((x) => x.id === last) ?? all[0];
-    $('note').textContent = ''; pick(s, all, m.id, 4);
+    const all = await stationsOf(m); if (me !== ticket) return; $('note').textContent = '';
+    if (!on1 || !all.some((s) => s.id === now.s.id)) {
+      const last = keep.get('lastIn', {})[m.id], left = all.filter((s) => s.id !== last); pick(dig ? left[Math.floor(Math.random() * left.length)] ?? all[0] : all.find((x) => x.id === last) ?? all[0], all, m.id, 4);
+    }
+    unfold(m, all);
   } catch { if (me === ticket) $('note').textContent = t.off; }
 }
+$('dice').onclick = async () => { await ask({ do: 'random' }); };
 for (const [id, all] of [['doing', moments.do], ['digging', moments.dig], ['going', moments.go]]) $(id).replaceChildren(...all.map((m) => {
   const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
   band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
@@ -98,7 +107,7 @@ for (const [id, all] of [['doing', moments.do], ['digging', moments.dig], ['goin
 
 /* Words, then what plays already, else what played last */
 $('do-h').textContent = t.moments; $('go-h').textContent = t.go; $('mine-h').textContent = t.favs; $('hunt').placeholder = t.search; $('hunt').setAttribute('aria-label', t.search);
-for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['vol', t.volume ?? 'Volume'], ['site', 'Eteris']]) $(id).setAttribute('aria-label', text);
+for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['dice', `${t.skip1} ${t.skip2}`], ['vol', t.volume ?? 'Volume'], ['site', 'Eteris']]) { $(id).setAttribute('aria-label', text); if (id !== 'vol') $(id).title = text; }
 now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.s)) now.s = null; drawMine();
 await Promise.race([document.fonts.load('850 40px "Anybody Variable"', 'Eteris'), new Promise((r) => setTimeout(r, 400))]);
 paint(); document.body.classList.add('ready'); document.fonts.ready.then(() => { shown = ''; paint(); });

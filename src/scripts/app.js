@@ -24,6 +24,7 @@ import { logo } from './seen.js';
 import { arrows, stretch } from './face.js';
 import { keyIn, sharing } from './share.js';
 import { linking } from './link.js';
+import { beside, hearts } from './beside.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -499,7 +500,7 @@ function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
 function like(id) {
   const add = !favs.has(id); add ? favs.add(id) : favs.delete(id);
-  keep.set('favs', [...favs]); remember(); liked(); share.mark(id, add);
+  keep.set('favs', [...favs]); remember(); liked(); share.mark(id, add); ledger.mark(id, add); twin.say();
   if (add && kind === 'mine' && !query() && !list.some((s) => s.id === id)) view(); else fill();
   $('favs-none').hidden = favs.size > 0 || list.length > 0;
 }
@@ -511,10 +512,15 @@ async function know(ids) {
   learn(found.filter((s) => !blockedKept(s))); return ids.filter((id) => byId.has(id)).map((id) => byId.get(id).name);
 }
 async function takeFavs(on, off) {
-  await know(on).catch(() => {}); for (const id of on) if (byId.has(id)) favs.add(id); for (const id of off) favs.delete(id);
+  if (off.length) { for (const id of off) favs.delete(id); keep.set('favs', [...favs]); }
+  await know(on).catch(() => {}); for (const id of on) if (byId.has(id)) favs.add(id);
   keep.set('favs', [...favs]); remember(); liked(); $('favs-none').hidden = favs.size > 0; if (kind === 'mine' && !query()) view(); else fill();
 }
-const share = sharing(keep, () => [...favs], takeFavs);
+const share = sharing(keep, () => [...favs], async (on, off) => { for (const id of off) { favs.delete(id); keep.set('favs', [...favs]); ledger.mark(id, false); } await takeFavs(on, off); twin.say(); });
+// The small player in this same Chrome
+const ledger = hearts(keep, () => keep.get('favs', []));
+const twin = beside({ book: ledger, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, busy: () => state === 'live',
+  take(list, on, off) { learn(list.filter((s) => s && typeof s.name === 'string' && Array.isArray(s.streams) && !blockedKept(s))); takeFavs(on, off).then(() => { for (const id of on) if (favs.has(id)) share.mark(id, true); for (const id of off) share.mark(id, false); }); } });
 const link = linking({ t, share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
 for (const b of document.querySelectorAll('[data-share]')) { if (b.id) { const [x, y] = b.lastElementChild.children; x.textContent = t.share; y.textContent = t.share2; } else b.textContent = t.share; b.onclick = () => { $('set').close(); link.give(); }; }
 document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => document.hidden || share.look(280e3), 300e3);
@@ -645,7 +651,7 @@ sound.onState((s) => {
 });
 function changed(s) {
   if (s === 'live') want = true; else if (s === 'off') want = false;
-  if (s === 'live') { spare = 0; keep.set('quiet', false); }
+  if (s === 'live') { spare = 0; keep.set('quiet', false); if (state !== 'live') queueMicrotask(twin.playing); }
   if (!SNAP && (s === 'live' || s === 'dead')) { state = s; alive.played(cur, s === 'live'); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
