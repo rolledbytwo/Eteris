@@ -15,16 +15,16 @@
       <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M4 3h6v18H4zm10 0h6v18h-6z"/></svg></button>
       <button id="prev"><svg aria-hidden="true"></svg></button>
       <button id="next"><svg aria-hidden="true"></svg></button>
-      <button id="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h20v20H2zm4 4v4h4V6zm8 0v4h4V6zm-4 4v4h4v-4zm-4 4v4h4v-4zm8 0v4h4v-4z"/></svg></button>
+      <button id="dice"><svg viewBox="2 2 20 20" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h20v20H2zm4 4v4h4V6zm8 0v4h4V6zm-4 4v4h4v-4zm-4 4v4h4v-4zm8 0v4h4v-4z"/></svg></button>
       <label class="vol"><input id="vol" type="range" min="0" max="1" step="0.01"></label>
     </div>
   </div>
 </section>
 <main>
-  <header><input id="hunt" type="search" autocomplete="off" spellcheck="false"></header>
+  <header class="find"><input id="hunt" type="search" autocomplete="off" spellcheck="false"><div class="land"><span aria-hidden="true"></span><select id="place"></select></div><div class="lang"><select id="tongue"></select><span aria-hidden="true"></span></div></header>
   <h2 id="mine-h"></h2><ul id="mine"></ul>
   <div id="inside" hidden><button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg><b></b></button></div>
-  <ul id="list"></ul><p id="note" role="status"></p>
+  <ul id="list"></ul><p id="note" role="status"></p><button id="more" hidden></button>
   <section id="moments"><h2 id="do-h" class="unseen"></h2><ul id="doing"></ul><ul id="digging"></ul><h2 id="go-h" class="unseen"></h2><ul id="going"></ul></section>
 </main>
 </div>

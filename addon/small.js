@@ -1,9 +1,10 @@
 // The small player: what plays on top, then a search, the favourites and the moments. A tap plays, and it plays on when this closes.
-import { here, t, called, lang, phrase } from '../src/scripts/words.js';
+import { here, t, called, lang, phrase, short, tongues } from '../src/scripts/words.js';
 import { arrows, stretch } from '../src/scripts/face.js';
 import { band, weave } from '../src/scripts/weave.js';
 import * as globe from '../src/scripts/world.js';
 import stations from '../src/data/stations.json';
+import menu from '../pc/words.json';
 import moments from '../src/data/moments.json';
 import { blockedKept } from '../src/data/blocked.js';
 import * as keep from './keep.js';
@@ -46,22 +47,23 @@ function pick(s, queue, of = null, spare = 0) {
 const toggle = () => { if (!now.s) { enter(moments.do[0]); return; } now = { ...now, state: on() ? 'off' : 'load' }; paint(); ask({ do: now.state === 'load' ? 'play' : 'stop' }); };
 const hop = (by) => { if (keep.get('queue', []).length) ask({ do: by }); };
 $('play').onclick = $('name').onclick = toggle; $('prev').onclick = () => hop('prev'); $('next').onclick = () => hop('next'); arrows($('prev'), $('next'));
-$('vol').value = keep.get('vol', 0.8); const knob = () => $('vol').style.setProperty('--v', $('vol').value); knob();
+$('vol').value = keep.get('vol', 0.8); const knob = () => { const v = +$('vol').value; $('vol').style.setProperty('--v', v ? (Math.max(1, Math.round(v * 8)) * 4 - 0.5) / 31 : 0); }; knob(); // whole bars
 $('vol').oninput = () => { knob(); keep.set('vol', +$('vol').value); if (on()) wish({ do: 'vol', v: +$('vol').value }, false); };
 $('fav').onclick = () => { const s = now.s; const had = favs.some((x) => x.id === s.id); favs = had ? favs.filter((x) => x.id !== s.id) : [...favs, s]; keep.set('favs', favs); share.mark(s.id, !had); book.mark(s.id, !had); nearby(); drawMine(); paint(); };
 $('site').onclick = () => { if (on()) wish({ do: 'stop' }, false); chrome.tabs.create({ url: SITE + (now.s ? `#${now.s.id}` : '') }); window.close(); }; // it goes on there, so not here too
 
 /* Lists */
-const row = (queue, of = null) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue, of) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
+const row = (queue, of = null) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue, of) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here || (land && s.cc === land) ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
 function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length || !!query() || !!room;  $('mine').hidden = !!query() || !!room; }
 const query = () => $('hunt').value.trim();
 let ticket = 0, timer;
 $('hunt').oninput = () => {
-  const q = query(), me = ++ticket; clearTimeout(timer); document.querySelector('main').scrollTop = 0; room = null; $('inside').hidden = true; $('moments').hidden = !!q; drawMine(); $('note').textContent = ''; if (!q) { $('list').replaceChildren(); paint(); return; }
-  const p = globe.plain(q), own = stations.filter((s) => globe.plain(s.name).includes(p)), show = (l) => { $('list').replaceChildren(...l.map(row(l))); paint(); };
+  const q = query(), me = ++ticket; clearTimeout(timer); document.querySelector('main').scrollTop = 0; room = null; $('inside').hidden = $('more').hidden = true; $('moments').hidden = !!q; drawMine(); $('note').textContent = ''; if (!q) { $('list').replaceChildren(); paint(); if (land) openLand(); return; }
+  const p = globe.plain(q), own = stations.filter((s) => globe.plain(s.name).includes(p)), first = land && land !== 'LT' ? land : '', // the chosen country goes first
+    sorted = (l) => (first ? [...l].sort((a, b) => ((b.cc ?? 'LT') === first) - ((a.cc ?? 'LT') === first)) : l), show = (l) => { $('list').replaceChildren(...l.map(row(l))); paint(); };
   show(own); $('note').textContent = t.busy;
   timer = setTimeout(async () => {
-    try { const far = (await globe.search(q)).filter((s) => !own.some((x) => x.id === s.id)).slice(0, 60); if (me !== ticket) return; show([...own, ...far]); $('note').textContent = own.length || far.length ? '' : t.none; }
+    try { const far = (await globe.search(q)).filter((s) => !own.some((x) => x.id === s.id)).slice(0, 60); if (me !== ticket) return; show(sorted([...own, ...far])); $('note').textContent = own.length || far.length ? '' : t.none; }
     catch { if (me === ticket) $('note').textContent = t.off; }
   }, 350);
 };
@@ -80,13 +82,13 @@ const played = () => caches.open('played').catch(() => {}); if (keep.get('last',
 let room = null, menuAt = 0; const main = document.querySelector('main');
 /** Opens the list of a moment, or closes it again. */
 function unfold(m, all) {
-  if (m && !room) menuAt = main.scrollTop; const was = room; room = m; $('inside').hidden = !m; $('moments').hidden = !!m; $('list').replaceChildren(...(m ? all.map(row(all, m.id)) : [])); drawMine(); paint();
-  if (m) $('back').lastElementChild.textContent = called(m); main.scrollTop = m ? 0 : menuAt; (m ? $('back') : document.querySelector(`[data-moment="${was.id}"]`))?.focus({ preventScroll: true });
+  if (m && !room) menuAt = main.scrollTop; const was = room; room = m; $('inside').hidden = !m; $('moments').hidden = !!m; $('list').replaceChildren(...(m ? all.map(row(all, m.name ? null : m.id)) : [])); drawMine(); paint();
+  if (m) $('back').lastElementChild.textContent = m.name ?? called(m); main.scrollTop = m ? 0 : menuAt; (m ? $('back') : document.querySelector(`[data-moment="${was.id}"]`))?.focus({ preventScroll: true });
 }
-$('back').onclick = () => unfold(null);
+$('back').onclick = () => { ticket++; setLand(''); $('more').hidden = true; $('note').textContent = ''; unfold(null); };
 // One click plays a moment and opens its stations, to pick another.
 async function enter(m) {
-  const me = ++ticket, dig = moments.dig.includes(m), on1 = m.id === moment && now.s && on();
+  setLand(''); const me = ++ticket, dig = moments.dig.includes(m), on1 = m.id === moment && now.s && on();
   try {
     const all = await stationsOf(m); if (me !== ticket) return; $('note').textContent = '';
     if (!on1 || !all.some((s) => s.id === now.s.id)) {
@@ -95,7 +97,33 @@ async function enter(m) {
     unfold(m, all);
   } catch { if (me === ticket) $('note').textContent = t.off; }
 }
-$('dice').onclick = async () => { await ask({ do: 'random' }); };
+
+/* A country: its stations open like those of a moment, most listened first */
+let land = '', page = 0, stock = [];
+function setLand(cc) { land = cc; $('place').value = cc || 'world'; const name = short[land] ?? $('place').selectedOptions[0]?.textContent ?? ''; $('place').previousElementSibling.textContent = name; $('place').parentElement.classList.toggle('thin', name.length > 9); }
+async function openLand(next = 0) {
+  const me = ++ticket, cc = land, at = main.scrollTop, m = { id: '', name: globe.landName(cc) }; page = next; $('more').hidden = true; if (!next) { stock = cc === 'LT' ? stations : []; unfold(m, stock); if (cc === 'LT') return; } $('note').textContent = t.busy;
+  try {
+    const got = await globe.browse(cc, null, next); if (me !== ticket) return; const old = new Set(stock.map((s) => s.id)); stock = [...stock, ...got.list.filter((s) => !old.has(s.id))];
+    $('list').replaceChildren(...stock.map(row(stock))); paint(); if (next) main.scrollTop = at; $('note').textContent = stock.length ? '' : t.empty; $('more').hidden = !got.more;
+  } catch { if (me === ticket) $('note').textContent = t.off; }
+}
+$('more').textContent = t.more; $('more').onclick = () => openLand(page + 1);
+$('place').onchange = () => { const v = $('place').value; clearTimeout(timer); $('hunt').value = ''; $('moments').hidden = false; setLand(v === 'world' ? '' : v); if (land) openLand(); else $('back').onclick(); };
+function places(codes) {
+  const all = [...new Set(['LT', here, land, ...codes])].filter((c) => c && c !== globe.OTHER).sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
+  $('place').replaceChildren(make('option', t.world, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER })); setLand(land);
+}
+// Which countries have stations hardly changes: asked for once a week
+{ const had = keep.get('lands', null); places(had?.all ?? []); if (!(Date.now() - had?.at < 7 * 864e5)) globe.countries().then((all) => { if (all.length) { keep.set('lands', { at: Date.now(), all }); places(all); } }, () => {}); }
+
+/* The language. The menu of the right button and the words under the mouse follow it. */
+$('tongue').append(...Object.entries(tongues).map(([k, own]) => make('option', own, { value: k, lang: k, selected: k === lang }))); $('tongue').nextElementSibling.textContent = lang.toUpperCase();
+$('tongue').onchange = async () => { keep.set('lang', $('tongue').value); if (!on()) await chrome.offscreen.closeDocument().catch(() => {}); location.reload(); };
+chrome.runtime.sendMessage({ to: 'back', words: { open: menu[lang][0], next: t.next, random: menu[lang][5], hint: t.oneClick } }).catch(() => {});
+
+// In a country, one of its stations, else any of those picked by hand
+$('dice').onclick = () => { const any = land && !query() ? stock.filter((s) => s.id !== now.s?.id && !(s.cc !== undefined && globe.shaky(s))) : []; if (any.length) pick(any[Math.floor(Math.random() * any.length)], stock, null, 4); else ask({ do: 'random' }); };
 for (const [id, all] of [['doing', moments.do], ['digging', moments.dig], ['going', moments.go]]) $(id).replaceChildren(...all.map((m) => {
   const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
   band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
@@ -104,7 +132,7 @@ for (const [id, all] of [['doing', moments.do], ['digging', moments.dig], ['goin
 
 /* Words, then what plays already, else what played last */
 $('do-h').textContent = t.moments; $('go-h').textContent = t.go; $('mine-h').textContent = t.favs; $('hunt').placeholder = t.search; $('hunt').setAttribute('aria-label', t.search);
-for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['dice', `${t.skip1} ${t.skip2}`], ['vol', t.volume ?? 'Volume'], ['site', 'Eteris']]) { $(id).setAttribute('aria-label', text); if (id !== 'vol') $(id).title = text; }
+for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['dice', `${t.skip1} ${t.skip2}`], ['vol', t.volume ?? 'Volume'], ['site', 'Eteris'], ['place', t.place], ['tongue', t.tongue]]) { $(id).setAttribute('aria-label', text); if (id !== 'vol') $(id).title = text; }
 now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.s)) now.s = null; drawMine();
 await Promise.race([document.fonts.load('850 40px "Anybody Variable"', 'Eteris'), new Promise((r) => setTimeout(r, 400))]);
 paint(); document.body.classList.add('ready'); document.fonts.ready.then(() => { shown = ''; paint(); });
