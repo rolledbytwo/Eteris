@@ -25,7 +25,7 @@ import { logo } from './seen.js';
 import { arrows, stretch } from './face.js';
 import { keyIn, sharing } from './share.js';
 import { linking } from './link.js';
-import { beside, later, hearts } from './beside.js';
+import { beside, later, hearts, runs } from './beside.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -337,7 +337,7 @@ const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"
 function pick(id, tap) {
   const s = byId.get(id), same = id === cur; if (!s) return;
   if (!same) { if (id !== keep.get('last')) { keep.set('lastAt', cur || tap ? Date.now() : 0); twin.soon(); } cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
-  if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap || car ? 0 : 250);
+  if (want && (!same || state === 'off' || state === 'dead')) began = Date.now(), sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
   stops(); if (inPack(id)) keep.set('lastIn', { ...keep.get('lastIn', {}), [moment.id]: id });
@@ -402,9 +402,10 @@ function line() {
   if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2 + (tv && sound.why ? ` (${sound.why})` : '')); }
   else if (g) { add('b', g.title); add('span', g.artist); p.append(finder); if (held) finder.focus({ preventScroll: true }); }
   else { add('b', show?.title ?? about(s)); const more = state === 'load' && !sound.lost ? t.load : device && state === 'live' ? t.castOn(device) : show && [show.host, t.till(clock(show.until))].filter(Boolean).join(', '); if (more) add('span', more); }
-  if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
+  if (state === 'off' && sound.blocked && !yonder) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
   if (moving.showing()) moving.tell(picture());
+  twin.tell();
   sheet.mind({ title: s.name, sub: [...p.children].filter((e) => e !== finder).map((e) => e.textContent).join('\u00a0\u00a0') });
   $('skip').disabled = !byId.size;
   if ('mediaSession' in navigator) {
@@ -444,8 +445,10 @@ if (!tv && !SNAP && cast.could()) {
 }
 
 /* Controls */
-function toggle() { if (!cur) return; if (want && state !== 'dead') { want = false; hush(); sound.stop(true); } else { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); } }
-function hop(by) { const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : base), i = l.findIndex((s) => s.id === cur), at = (n) => l[(((i < 0 ? (n - 1) * by : i + by * n) % l.length) + l.length) % l.length]; let n = 1; while (n < l.length && alive.mute(at(n).id)) n++; pick(at(n < l.length ? n : 1).id); }
+let began = 0, yonder = false; // when somebody last started the sound here; whether the small player in this Chrome plays instead
+const looks = () => { const s = yonder && !runs({ state }) ? 'live' : state; document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); };
+function toggle() { if (!cur) return; if (yonder && !want) { yonder = false; hush(); twin.rest(); looks(); line(); return; } if (want && state !== 'dead') { want = false; hush(); sound.stop(true); } else { want = true; began = Date.now(); keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); } }
+function hop(by) { if (yonder) want = true; const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : base), i = l.findIndex((s) => s.id === cur), at = (n) => l[(((i < 0 ? (n - 1) * by : i + by * n) % l.length) + l.length) % l.length]; let n = 1; while (n < l.length && alive.mute(at(n).id)) n++; pick(at(n < l.length ? n : 1).id); }
 /* The random button: a station of the country and the kind chosen, playing a song right now if one is known, not news. */
 const newsy = new Set(kinds.find((k) => k.id === 'naujienos').ids);
 const music = (s) => kind === 'naujienos' || !(s.talk || newsy.has(s.id));
@@ -521,7 +524,9 @@ async function takeFavs(on, off) {
 const share = sharing(keep, () => [...favs], async (on, off) => { for (const id of off) { favs.delete(id); keep.set('favs', [...favs]); ledger.mark(id, false); } await takeFavs(on, off); twin.say(); });
 // The small player in this same Chrome
 const ledger = hearts(keep, () => keep.get('favs', []));
-const twin = beside({ book: ledger, link: () => share.link, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, busy: () => state === 'live',
+const twin = beside({ book: ledger, link: () => share.link, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, level: (v) => { knob(v); $('vol').dispatchEvent(new Event('input')); },
+  now: () => ({ id: cur, state, since: runs({ state }) ? began || 1 : 0, song: runs({ state }) && songs[cur] ? { title: songs[cur].title, artist: songs[cur].artist } : null }),
+  heed(yes) { if (yes === yonder) return; yonder = yes; looks(); line(); },
   tuned: () => ({ s: byId.get(cur), at: keep.get('lastAt', 0) }), tune(x) { if (!cur || !later(x, keep.get('lastAt', 0)) || blockedKept(x.s)) return; learn([x.s]); pick(x.s.id); keep.set('lastAt', Math.min(x.at, Date.now())); },
   take(list, on, off) { learn(list.filter((s) => s && typeof s.name === 'string' && Array.isArray(s.streams) && !blockedKept(s))); takeFavs(on, off).then(() => { for (const id of on) if (favs.has(id)) share.mark(id, true); for (const id of off) share.mark(id, false); }); } });
 const link = linking({ t, share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
@@ -640,7 +645,7 @@ function setNap(m) {
   nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
   $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.napOff;
   $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : `${t.napOff} ${t.napH}`); $('sleep').title = t.napH;
-  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); tally(); sound.stop(); setNap(0); } }, 1000);
+  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); if (yonder) twin.rest(); tally(); sound.stop(); setNap(0); } }, 1000);
 }
 // A station that fails is looked for at its other addresses before it is called silent.
 const rescued = new Set();
@@ -654,10 +659,10 @@ sound.onState((s) => {
 });
 function changed(s) {
   if (s === 'live') want = true; else if (s === 'off') want = false;
-  if (s === 'live') { spare = 0; keep.set('quiet', false); if (!keep.get('lastAt')) keep.set('lastAt', Date.now()); if (state !== 'live') queueMicrotask(twin.playing); }
+  if (s === 'live') { spare = 0; keep.set('quiet', false); if (!keep.get('lastAt')) keep.set('lastAt', Date.now()); }
   if (!SNAP && (s === 'live' || s === 'dead')) { state = s; alive.played(cur, s === 'live'); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
-  tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
+  tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); looks(); line(); note(); 
   if (s === 'dead' && navigator.onLine !== false) totals.did('silent station', cur);
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && lucky && spare-- > 0) setTimeout(() => { if (state === 'dead') draw(); });
@@ -666,7 +671,7 @@ function changed(s) {
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
 let pressed = [];
 const press = (k, f) => () => { if (pressed[0] === k && Date.now() - pressed[1] < (tv && k === 'on' ? 600 : 250)) return; pressed = [k, Date.now()]; f(); };
-const start = () => { if (!want || state === 'dead' || state === 'off') { want = false; toggle(); } }, rest = () => { if (want) toggle(); };
+const start = () => { if (yonder) return; if (!want || state === 'dead' || state === 'off') { want = false; toggle(); } }, rest = () => { if (want) toggle(); };
 const BUTTONS = { play: press('on', start), pause: press('on', rest), stop: press('on', rest), nexttrack: press('next', () => hop(1)), previoustrack: press('prev', () => hop(-1)) };
 // With the frame on another station, play means that one.
 const framed = () => { const id = tv && byKeys && document.activeElement?.closest('main a[data-id]')?.dataset.id; if (!id || id === cur) return false; choose(id); return true; };
@@ -870,8 +875,8 @@ visit();
 // The radio plays as soon as the site opens, unless it was paused by hand last time.
 const hush = () => keep.set('quiet', true);
 function greet() {
-  if (SNAP || want || !cur || castWait || keep.get('quiet')) return;
-  want = true; sound.play(byId.get(cur), 0, car);
+  if (SNAP || want || yonder || !cur || castWait || keep.get('quiet')) return;
+  want = true; began = 1; sound.play(byId.get(cur), 0, car);
 }
 // Browsers may hold sound back until the page is touched. Then the first touch or key starts it.
 // Enter or space on a button presses it a moment later, and that press counts.

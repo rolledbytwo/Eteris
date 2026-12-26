@@ -14,7 +14,8 @@ Hls.DefaultConfig.enableWorker = false; // an extension may not make programs of
 let s = keep.get('last', null), queue = keep.get('queue', []), state = 'off', song = null, spare = 0, asked = 0, quiet = false; const fresh = watcher();
 if (s && blockedKept(s)) s = null; queue = queue.filter((x) => !blockedKept(x));
 
-const now = () => ({ s, state, song, lost: sound.lost, at: keep.get('lastAt', 0) });
+let began = 0; // when it was last started
+const now = () => ({ s, state, song, lost: sound.lost, since: began, at: keep.get('lastAt', 0) });
 const tell = () => { chrome.runtime.sendMessage({ to: 'all', ...now() }).catch(() => {}); card(); return now(); };
 sound.setVolume(keep.get('vol', 0.8));
 sound.onState((x) => {
@@ -23,14 +24,16 @@ sound.onState((x) => {
 });
 function play(to) {
   if (to && to.id !== s?.id) { s = to; song = null; asked = 0; quiet = false; }
-  if (!s) return; if (!keep.get('lastAt') || keep.get('last', null)?.id !== s.id) keep.set('lastAt', Date.now()); keep.set('last', s); caches.open('played').catch(() => {}); sound.play(s); globe.count(s); ask();
+  if (!s) return; began = Date.now(); if (!keep.get('lastAt') || keep.get('last', null)?.id !== s.id) keep.set('lastAt', Date.now()); keep.set('last', s); caches.open('played').catch(() => {}); sound.play(s); globe.count(s); ask();
 }
 const wants = () => state === 'live' || state === 'load';
 function hop(by) { const i = queue.findIndex((x) => x.id === s?.id); if (queue.length) play(queue[(i + by + queue.length + (i < 0 && by < 0 ? 1 : 0)) % queue.length]); }
 const book = hearts(keep, () => keep.get('favs', []).map((x) => x.id));
 const does = {
   pick(m) { queue = m.queue; keep.set('queue', queue); spare = m.spare ?? 0; play(m.s); },
-  play() { play(); }, stop() { sound.stop(); }, toggle() { if (wants()) sound.stop(); else play(); },
+  play() { play(); }, stop() { sound.stop(); },
+  yield(m) { if (began < m.since) { spare = 0; if (state !== 'off') sound.stop(); } }, // the site was started later than this
+  toggle() { if (wants()) sound.stop(); else play(); },
   async random() {
     try { const { m, all, s: to } = await surprise(s?.id); keep.set('moment', m.id); does.pick({ s: to, queue: all, spare: 4 }); }
     catch { spare = 4; hop(1); } // no list right now: at least another one
@@ -49,12 +52,14 @@ const does = {
     if (!wants() && later(m.tuned, keep.get('lastAt', 0)) && !blockedKept(m.tuned.s)) {
       s = m.tuned.s; song = null; asked = 0; quiet = false; state = 'off'; keep.set('last', s); keep.set('lastAt', Math.min(m.tuned.at, Date.now())); caches.open('played').catch(() => {}); tell();
     }
-    return { hearts: book.read(), stations: keep.get('favs', []), tuned: { s, at: keep.get('lastAt', 0) } };
+    return { hearts: book.read(), stations: keep.get('favs', []), now: { state, since: began }, tuned: { s, at: keep.get('lastAt', 0) } };
   },
   next() { if (queue.length < 2) return does.random(); spare = 4; hop(1); }, prev() { spare = 0; hop(-1); },
   vol(m) { sound.setVolume(m.v); keep.set('vol', m.v); },
 };
-export async function told(m) { return await does[m.do]?.(m) ?? now(); }
+// Nobody wanted anything for a while: it goes, and comes back with the next wish
+let idle; const rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (wants()) rest(); else window.close(); }, 5 * 60000); }; rest();
+export async function told(m) { rest(); return await does[m.do]?.(m) ?? now(); }
 
 /* The song: the helper reads it out of the stream, as on the site */
 async function ask() {

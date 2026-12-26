@@ -11,13 +11,15 @@ import * as keep from './keep.js';
 import { wish } from './ask.js';
 import { stationsOf } from './room.js';
 import { sharing } from '../src/scripts/share.js';
-import { hearts } from '../src/scripts/beside.js';
+import { hearts, runs } from '../src/scripts/beside.js';
 
 const SITE = 'https://rolledbytwo.github.io/Eteris/';
 const $ = (id) => document.getElementById(id), make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, more);
 const about = (s) => (s.cc === undefined && lang !== 'lt' && s.en ? phrase(s.en) : s.about);
 let favs = keep.get('favs', []).filter((s) => !blockedKept(s)), now = { s: null, state: 'off' }, moment = keep.get('moment', null);
-const on = () => now.state === 'live' || now.state === 'load';
+const on = () => runs(now);
+// What plays here and what the site in this browser plays: shown is the one started last
+let mine = now, there = null; const sift = () => { now = runs(there) && !(runs(mine) && mine.since > there.since) ? there : mine; }, back = (m) => chrome.runtime.sendMessage({ to: 'back', ...m }).catch(() => {});
 
 /* What plays */
 let shown = '';
@@ -36,21 +38,21 @@ function paint() {
   for (const b of document.querySelectorAll('[data-moment]')) { const it = b.dataset.moment === moment && !!s && keep.get('queue', []).some((x) => x.id === s.id); b.setAttribute('aria-current', it); b.lastElementChild.textContent = it ? s.name : ''; }
   for (const b of document.querySelectorAll('main [data-id]')) b.setAttribute('aria-current', b.dataset.id === s?.id);
 }
-const take = (x) => { if (x?.state) { now = x; moment = keep.get('moment', null); paint(); } };
-chrome.runtime.onMessage.addListener((m) => { if (m?.to === 'all') take(m); if (m?.to === 'popup') { favs = keep.get('favs', []); drawMine(); paint(); } });
+const take = (x) => { if (x?.state) { mine = x; sift(); moment = keep.get('moment', null); paint(); } };
+chrome.runtime.onMessage.addListener((m) => { if (m?.to === 'all') take(m); if (m?.to === 'popup' && 'there' in m) { there = m.there; sift(); paint(); } else if (m?.to === 'popup') { favs = keep.get('favs', []); drawMine(); paint(); } });
 // The site in this browser hears of a heart at once
 const book = hearts(keep, () => keep.get('favs', []).map((s) => s.id)), nearby = () => chrome.runtime.sendMessage({ to: 'site' }).catch(() => {});
 const ask = async (m) => take(await wish(m));
 function pick(s, queue, of = null, spare = 0) {
-  played(); moment = of; keep.set('moment', of); if (of) keep.set('lastIn', { ...keep.get('lastIn', {}), [of]: s.id }); keep.set('queue', queue); now = { s, state: 'load', song: null }; paint(); ask({ do: 'pick', s, queue, spare });
+  played(); moment = of; keep.set('moment', of); if (of) keep.set('lastIn', { ...keep.get('lastIn', {}), [of]: s.id }); keep.set('queue', queue); mine = { s, state: 'load', song: null, since: Date.now() }; sift(); paint(); ask({ do: 'pick', s, queue, spare });
 }
-const toggle = () => { if (!now.s) { enter(moments.do[0]); return; } now = { ...now, state: on() ? 'off' : 'load' }; paint(); ask({ do: now.state === 'load' ? 'play' : 'stop' }); };
+const toggle = () => { if (!now.s) { enter(moments.do[0]); return; } if (now === there) { mine = { ...mine, s: now.s, state: 'off' }; there = null; sift(); paint(); back({ do: 'rest' }); return; } mine = { ...mine, state: on() ? 'off' : 'load', since: Date.now() }; sift(); paint(); ask({ do: now.state === 'load' ? 'play' : 'stop' }); };
 const hop = (by) => { if (by === 'next' || keep.get('queue', []).length) ask({ do: by }); };
 $('play').onclick = $('name').onclick = toggle; $('prev').onclick = () => hop('prev'); $('next').onclick = () => hop('next'); arrows($('prev'), $('next'));
 $('vol').value = keep.get('vol', 0.8); const knob = () => { const v = +$('vol').value; $('vol').style.setProperty('--v', v ? (Math.max(1, Math.round(v * 8)) * 4 - 0.5) / 31 : 0); }; knob(); // whole bars
-$('vol').oninput = () => { knob(); keep.set('vol', +$('vol').value); if (on()) wish({ do: 'vol', v: +$('vol').value }, false); };
+$('vol').oninput = () => { knob(); keep.set('vol', +$('vol').value); if (now === there) back({ do: 'vol', v: +$('vol').value }); else if (on()) wish({ do: 'vol', v: +$('vol').value }, false); };
 $('fav').onclick = () => { const s = now.s; const had = favs.some((x) => x.id === s.id); favs = had ? favs.filter((x) => x.id !== s.id) : [...favs, s]; keep.set('favs', favs); share.mark(s.id, !had); book.mark(s.id, !had); nearby(); drawMine(); paint(); };
-$('site').onclick = () => { if (on()) wish({ do: 'stop' }, false); chrome.tabs.create({ url: SITE + (now.s ? `#${now.s.id}` : '') }); window.close(); }; // it goes on there, so not here too
+$('site').onclick = () => { if (now === there) { back({ do: 'go' }); window.close(); return; } if (on()) wish({ do: 'stop' }, false); chrome.tabs.create({ url: SITE + (now.s ? `#${now.s.id}` : '') }); window.close(); }; // it goes on there, so not here too
 
 /* Lists */
 const row = (queue, of = null) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue, of) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here || (land && s.cc === land) ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
@@ -119,8 +121,8 @@ function places(codes) {
 
 /* The language. The menu of the right button and the words under the mouse follow it. */
 $('tongue').append(...Object.entries(tongues).map(([k, own]) => make('option', own, { value: k, lang: k, selected: k === lang }))); $('tongue').nextElementSibling.textContent = lang.toUpperCase();
-$('tongue').onchange = async () => { keep.set('lang', $('tongue').value); if (!on()) await chrome.offscreen.closeDocument().catch(() => {}); location.reload(); };
-chrome.runtime.sendMessage({ to: 'back', words: { open: menu[lang][0], next: t.next, random: menu[lang][5], hint: t.oneClick } }).catch(() => {});
+$('tongue').onchange = async () => { keep.set('lang', $('tongue').value); if (!runs(mine)) await chrome.offscreen.closeDocument().catch(() => {}); location.reload(); };
+back({ words: { open: menu[lang][0], next: t.next, random: menu[lang][5], hint: t.oneClick } });
 
 // In a country, one of its stations, else any of those picked by hand
 $('dice').onclick = () => { const any = land && !query() ? stock.filter((s) => s.id !== now.s?.id && !(s.cc !== undefined && globe.shaky(s))) : []; if (any.length) pick(any[Math.floor(Math.random() * any.length)], stock, null, 4); else ask({ do: 'random' }); };
@@ -133,8 +135,8 @@ for (const [id, all] of [['doing', moments.do], ['digging', moments.dig], ['goin
 /* Words, then what plays already, else what played last */
 $('do-h').textContent = t.moments; $('go-h').textContent = t.go; $('mine-h').textContent = t.favs; $('hunt').placeholder = t.search; $('hunt').setAttribute('aria-label', t.search);
 for (const [id, text] of [['prev', t.prev], ['next', t.next], ['fav', t.fav], ['dice', `${t.skip1} ${t.skip2}`], ['vol', t.volume ?? 'Volume'], ['site', 'Eteris'], ['place', t.place], ['tongue', t.tongue]]) { $(id).setAttribute('aria-label', text); if (id !== 'vol') $(id).title = text; }
-now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.s)) now.s = null; drawMine();
+mine = now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.s)) now.s = null; drawMine();
 await Promise.race([document.fonts.load('850 40px "Anybody Variable"', 'Eteris'), new Promise((r) => setTimeout(r, 400))]);
 paint(); document.body.classList.add('ready'); document.fonts.ready.then(() => { shown = ''; paint(); });
-const playing = await wish({ do: 'hello' }, false); if (playing) take(playing); else chrome.runtime.sendMessage({ to: 'all', state: 'off', s: null }).catch(() => {}); // the button takes its own colours back
+there = await back({ do: 'hello' }) ?? null; sift(); paint(); const playing = await wish({ do: 'hello' }, false); if (playing) take(playing); else chrome.runtime.sendMessage({ to: 'all', state: 'off', s: null }).catch(() => {}); // the button takes its own colours back
 share.look(0);
