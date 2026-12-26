@@ -238,7 +238,7 @@ nav button{min-width:32px}
 /* Moments: big words instead of a list, the cloth beside each has its own weave. The one that is on takes the poster's colour and says what plays. */
 /* What stands under the search box begins and ends where the box does. In the same steps as the paddings of .find above */
 main{--side:18px}@media(min-width:600px){main{--side:28px}}@media(max-width:899px) and (orientation:landscape) and (min-height:561px){main{--side:20px}}@media(max-width:560px) and (orientation:landscape){main{--side:14px}}
-#moments h2{margin:0;padding:14px var(--side) 6px;font-size:17px;font-weight:700;color:var(--soft)}
+#moments{padding-top:8px}#moments #going{margin-top:18px}
 #moments [data-moment]{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 var(--side);text-align:start}
 #moments [data-moment]>b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap;flex:none}
 #moments [data-moment] i{flex:1;height:30px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}
@@ -326,6 +326,5 @@ nav.snug{font-size:14.5px;font-stretch:56%;padding-inline:24px}nav.snug button{p
 #link-f{display:flex;align-items:flex-end;gap:10px;margin-bottom:14px}#link-f label{flex:1}#link-l{display:block;font-size:14px;margin-bottom:4px}#link-in{width:100%;height:48px;padding:0 12px;border:2.5px solid var(--ink);border-radius:0;background:transparent;font-size:20px;font-weight:750;text-transform:uppercase}#link-f button{height:48px;padding:0 18px;background:var(--ink);color:var(--bg);font-weight:850}
 #link #link-o{font-size:14px;margin-bottom:12px}#link .ends{display:flex;gap:10px}#link .ends button{flex:1;min-height:48px;padding:4px 10px;border:2px solid;font-weight:750;font-stretch:80%}
 #got>button{display:block;width:100%;min-height:62px;margin-bottom:10px;padding:8px 14px;border:2.5px solid;text-align:start}#got b,#got small{display:block}#got b{font-size:19px;font-weight:750}#got small{font-size:14px}#got #got-no{min-height:48px;margin:0;border:0;padding:0;text-align:center;font-weight:750}#got button:disabled{opacity:.45}@media(hover:hover){#got>button:not(:disabled,#got-no):hover{background:var(--ink);color:var(--bg)}}
-.favs-t{display:flex;align-items:flex-end;padding-right:var(--side);justify-content:space-between;gap:12px}.favs-t [data-share]{min-height:44px;font-size:15px;font-weight:700;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-align:end}
 @media(max-width:479px){#link .pair{grid-template-columns:132px minmax(0,1fr);gap:14px}#link-code{font-size:27px;min-height:27px}}@media(max-width:379px){#link{padding-inline:18px}#link h2{font-size:20px;font-stretch:100%}#link .pair{grid-template-columns:120px minmax(0,1fr);gap:12px}#link-code{font-size:18.5px}#link #link-n{font-size:14px}}@media(max-height:560px){#link{width:min(560px,calc(100vw/var(--big,1) - 24px));padding-block:14px}#link h2{font-size:21px}#link p{font-size:14px;margin-bottom:8px}#link .pair{grid-template-columns:130px minmax(0,1fr);margin-bottom:8px}}
 #qr:empty{visibility:hidden}

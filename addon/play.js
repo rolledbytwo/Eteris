@@ -43,6 +43,8 @@ const does = {
       if (far) { for (const x of list) far.favs[x.id] = [1, Date.now()]; for (const id of off) far.favs[id] = [0, Date.now()]; keep.set('share', far); } // told to the other devices when the player is opened next
       chrome.runtime.sendMessage({ to: 'popup' }).catch(() => {});
     }
+    // Linked to other devices there: linked here too, as the same one, so it need not wait for the site to be open.
+    const was = keep.get('share', null), l = m.link; if (l && /^[\w-]{22}$/.test(l.key) && l.key !== was?.key) keep.set('share', { key: l.key, me: String(l.me), favs: book.read() }); else if (l === null && was) keep.set('share', null);
     return { hearts: book.read(), stations: keep.get('favs', []) };
   },
   next() { spare = 4; hop(1); }, prev() { spare = 0; hop(-1); },

@@ -17,10 +17,10 @@ export function hearts(keep, have) {
   };
 }
 /** The site's end. It holds the line only while it is seen or plays, so that a forgotten tab keeps nothing awake. */
-export function beside({ book, stations, take, rest, busy }) {
+export function beside({ book, link, stations, take, rest, busy }) {
   const rt = globalThis.chrome?.runtime; if (!rt?.connect) return { say() {}, playing() {} }; // no such player here
   let port = null, at = 0, heard = false, again;
-  const needed = () => !document.hidden || busy(), say = () => port?.postMessage({ hearts: book.read(), stations: stations() });
+  const needed = () => !document.hidden || busy(), say = () => port?.postMessage({ hearts: book.read(), stations: stations(), link: link() });
   function join() {
     if (port || at >= IDS.length) return; try { port = rt.connect(IDS[at]); } catch { return; }
     port.onMessage.addListener((m) => { heard = true; if (m.playing) rest(); if (m.ask) say(); if (m.hearts) { const { on, off } = book.blend(m.hearts); if (on.length || off.length) take(m.stations ?? [], on, off); } });

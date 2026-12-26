@@ -81,9 +81,9 @@ const x = (f: number) => `--x:${+((f - 87) / 21).toFixed(5)}`;
     <canvas id="sash" aria-hidden="true"></canvas>
     <input id="who" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done">
     <p id="sum"></p>
-    <div class="favs-t"><h2 id="favs-h"></h2><button data-share></button></div><p id="favs-none"></p>
+    <h2 id="favs-h"></h2><p id="favs-none"></p>
   </section>
-  <section id="moments" hidden><h2 id="do-h"></h2><ul id="doing"></ul><ul id="digging"></ul><h2 id="go-h"></h2><ul id="going"></ul></section>
+  <section id="moments" hidden><h2 id="do-h" class="unseen"></h2><ul id="doing"></ul><ul id="digging"></ul><h2 id="go-h" class="unseen"></h2><ul id="going"></ul></section>
   <div id="inside" hidden><button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg><b></b></button><button id="act"></button></div>
   <ul id="families" hidden></ul>
   <div id="styles" hidden></div>
@@ -111,7 +111,7 @@ const x = (f: number) => `--x:${+((f - 87) / 21).toFixed(5)}`;
   <div class="sets"><div class="s-a">
   <a id="app-in" class="wide" href={`${base}app/`} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h4l-6 6-6-6h4zM4 19h16v3H4z"/></svg><span><b></b><small></small></span></a>
   <button id="pin" class="wide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h18v18H3zm3 3v5h12V6zm0 8v4h5v-4zm8 0v1.5h4V14zm0 2.5V18h4v-1.5z"/></svg><span><b></b><small></small></span></button>
-  <button id="share" class="wide" data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 2 15V9l2-2h2l2 2 2-2h2l2 2v6zM13 4l2-2h2l2 2 1-1h1l1 1v6l-4 4h-2V8z"/></svg><span><b></b><small></small></span></button>
+  <button id="share" class="wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21 2 15V9l2-2h2l2 2 2-2h2l2 2v6zM13 4l2-2h2l2 2 1-1h1l1 1v6l-4 4h-2V8z"/></svg><span><b></b><small></small></span></button>
   <button id="full" data-full><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4z"/></svg><span><b></b><small></small></span></button>
   <button id="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l3 8v8h-4v-3H6v3H2v-8zm2 3-2 5h14l-2-5zM5 13v2h3v-2zm11 0v2h3v-2z"/></svg><span><b></b><small></small></span></button>
   </div><div class="s-b">

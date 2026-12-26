@@ -5,7 +5,6 @@
    "en": "Chilling",
    "lt": "Ilsiuosi",
    "stations": [
-    {"id": "relax"},
     {"id": "w-960cf833-0601-11e8-ae97-52543be04c81", "name": "SomaFM Groove Salad"},
     {"id": "w-c6c669a7-6db3-42e2-a38d-02405e882699", "name": "Chillhouse Live"},
     {"id": "w-7b6aca3d-dfa3-47dd-9f57-820b04c3f339", "name": "FIP", "en": "A bit of everything", "lt": "Visko po truputį"},
@@ -14,7 +13,7 @@
     {"id": "w-cb136507-425b-4934-8991-d7fc8873c849", "name": "Sunset Chillout Lounge"},
     {"id": "w-31044e47-bc49-47d4-9b17-5262a88cb113", "name": "Cafe Roma Lounge"},
     {"id": "w-633cc18f-ee4a-4afe-a33f-c545a758d864", "name": "Café del Mar", "en": "Ibiza sunset music", "lt": "Ibisos saulėlydžių muzika"},
-    {"id": "w-4aad9a26-15ef-4c13-a947-74c483181b4f", "name": "Radio Paradise", "en": "Hand-picked mix", "lt": "Rankomis atrinkta muzika"},
+    {"id": "w-4aad9a26-15ef-4c13-a947-74c483181b4f", "name": "Radio Paradise", "en": "Hand-picked mix", "lt": "Kruopščiai atrinkta muzika"},
     {"id": "w-282facce-8ae7-46a5-9e24-a946abe9fc7d", "name": "Lounge.FM"},
     {"id": "w-1c2eb3a7-ea78-4caf-9900-916422aec119", "name": "Hirschmilch Chillout", "en": "Chillout", "lt": "Rami elektronika"}
    ]
@@ -22,7 +21,7 @@
   {
    "id": "home",
    "en": "Housework",
-   "lt": "Namų ruoša",
+   "lt": "Tvarkausi",
    "stations": [
     {"id": "w-735c02c5-461d-4a6e-95cd-06ac47e4af05", "name": "Sublime Soul Classics", "en": "Soul and disco classics", "lt": "Soul ir disko klasika"},
     {"id": "w-439fafd7-b35b-4a6c-b22f-d9e4fbd9dfd4", "name": "Funky Radio", "en": "60s and 70s funk", "lt": "60-ųjų ir 70-ųjų funk"},
@@ -69,7 +68,7 @@
   {
    "id": "sleep",
    "en": "Falling asleep",
-   "lt": "Užmiegu",
+   "lt": "Einu miegoti",
    "stations": [
     {"id": "w-5886456b-6ed3-40c8-a2c4-4167793d225b", "name": "Ambient Sleeping Pill"},
     {"id": "w-960eb2e9-0601-11e8-ae97-52543be04c81", "name": "SomaFM Drone Zone"},
@@ -78,7 +77,7 @@
     {"id": "w-95277bca-2c9a-4c08-b2e7-0854e5793f8e", "name": "Nature Radio Rain", "en": "Rain", "lt": "Lietus"},
     {"id": "w-df780cad-9144-4ee2-85fb-4ab6bac84ce2", "name": "Positively Sleep Classical"},
     {"id": "w-44b7f191-9478-46b0-a3b5-5a0ea2b2d64e", "name": "Ambient.fm", "en": "Ambient", "lt": "Ambient"},
-    {"id": "w-7b9af690-c17d-4356-a022-8f052b920c1b", "name": "Moon Phase Radio", "en": "Ambient, still as the moon", "lt": "Rami kaip mėnulis muzika"},
+    {"id": "w-7b9af690-c17d-4356-a022-8f052b920c1b", "name": "Moon Phase Radio", "en": "Ambient, still as the moon", "lt": "Rami kosminė muzika"},
     {"id": "w-a8fa8771-648a-4b70-8ee6-5994b8b2a315", "name": "Sleep Radio", "en": "Slow music for sleeping", "lt": "Lėta muzika miegui"},
     {"id": "w-4dad0ae3-720a-434e-b350-7186e4c5ea6f", "name": "myNoise Pure Nature"}
    ]
@@ -141,11 +140,11 @@
   {
    "id": "gems",
    "en": "Hidden gems",
-   "lt": "Paslėpti perlai",
+   "lt": "Atradimai",
    "stations": [
-    {"id": "w-d9c58c54-f96a-4881-aa56-6150094252c0", "name": "Mechanical Music Radio", "en": "Fairground organs, music boxes", "lt": "Mugės vargonai, muzikinės dėžutės"},
+    {"id": "w-d9c58c54-f96a-4881-aa56-6150094252c0", "name": "Mechanical Music Radio", "en": "Fairground organs, music boxes", "lt": "Karuselių vargonėliai, muzikinės dėžutės"},
     {"id": "w-4a3a2e23-6193-4537-8d29-5b792230db2e", "name": "Shonan Beach FM", "en": "Jazz from a Japanese beach town", "lt": "Džiazas iš Japonijos pajūrio"},
-    {"id": "w-80d51b29-02d0-48e6-a1b5-a613daa79a3c", "name": "Radio Rivendell", "en": "Music from fantasy worlds", "lt": "Fantastinių pasaulių muzika"},
+    {"id": "w-80d51b29-02d0-48e6-a1b5-a613daa79a3c", "name": "Radio Rivendell", "en": "Music from fantasy worlds", "lt": "Fantasy pasaulių muzika"},
     {"id": "w-13ff3a2c-0b64-4298-9247-3a6aa52dee41", "name": "Dr. Dick’s Dub Shack", "en": "Dub from Bermuda", "lt": "Dub iš Bermudų"},
     {"id": "w-c10e86ae-c8e6-43e9-9737-73c0a629d375", "name": "Ancient FM", "en": "Medieval and Renaissance music", "lt": "Viduramžių ir Renesanso muzika"},
     {"id": "w-f040eba8-1cef-45e7-a20d-8134bb5ea7e8", "name": "Mutant Radio", "en": "From an old power station in Tbilisi", "lt": "Iš senos Tbilisio elektrinės"},
@@ -157,7 +156,7 @@
     {"id": "w-dbb28050-c9f4-4f1a-a450-9410dac95ced", "name": "Krautrock-World", "en": "Space rock from 70s Germany", "lt": "70-ųjų vokiečių kosminis rokas"},
     {"id": "w-00e20f9f-b5ed-4756-afe5-1fa058f45d5f", "name": "Hawaiian Rainbow", "en": "Old songs from Hawaii", "lt": "Senos Havajų dainos"},
     {"id": "w-e1a177e9-5947-46a4-8757-0415c9b106bc", "name": "Old Skool Rave Tapes", "en": "Tapes of 90s pirate radio", "lt": "90-ųjų piratinio radijo kasetės"},
-    {"id": "w-7babd377-ed7c-4a63-9778-47b0fd94983b", "name": "Oroko Radio", "en": "New sounds from Accra, Ghana", "lt": "Nauji garsai iš Akros, Ganos"},
+    {"id": "w-7babd377-ed7c-4a63-9778-47b0fd94983b", "name": "Oroko Radio", "en": "New sounds from Accra, Ghana", "lt": "Nauja muzika iš Akros, Ganos"},
     {"id": "w-9688e8bd-005b-4820-9568-cad1a7ea335f", "name": "Radio Is a Foreign Country", "en": "Rare recordings from everywhere", "lt": "Reti įrašai iš viso pasaulio"},
     {"id": "w-2a20f7b1-772e-4cee-9f4a-c82ec079852f", "name": "Poolsuite", "en": "Summer disco by the pool", "lt": "Vasaros disko prie baseino"},
     {"id": "w-6d4127ba-cd83-45c2-90ad-57dfd90b1457", "name": "Swiss Groove", "en": "Funk and jazz of Zurich collectors", "lt": "Ciuricho kolekcininkų funk ir džiazas"},
@@ -187,11 +186,11 @@
   {
    "id": "rio",
    "en": "Rio",
-   "lt": "Rijas",
+   "lt": "Rio",
    "cc": "BR",
    "stations": [
     {"id": "w-b499e09d-301f-4519-9ca1-628474d7bf20", "name": "Bossa Jazz Brasil", "en": "Bossa nova, jazz", "lt": "Bossa nova, džiazas"},
-    {"id": "w-bf97c7e7-a960-4ddc-8832-0def9e6d603f", "name": "JB FM", "en": "Rio radio, soft hits", "lt": "Rijo radijas, ramūs hitai"},
+    {"id": "w-bf97c7e7-a960-4ddc-8832-0def9e6d603f", "name": "JB FM", "en": "Rio radio, soft hits", "lt": "Rio radijas, ramūs hitai"},
     {"id": "w-4317dca3-9e67-4226-82a8-8f650ba50219", "name": "FM O Dia"},
     {"id": "w-9dea5101-aa15-414e-8dfd-6c29b68e0f59", "name": "Alpha MPB"},
     {"id": "w-cef8689a-a858-4400-aaaf-f6e57a633836", "name": "Radio Reggae Brasil"},
@@ -210,11 +209,11 @@
     {"id": "w-701106b9-59e3-11ea-be63-52543be04c81", "name": "SomaFM Heavyweight Reggae"},
     {"id": "w-78525119-ac0d-48ad-bd5d-bae5ed512dba", "name": "Irie FM"},
     {"id": "w-20164ed9-c400-4aa1-8e73-ebb8dd5d8401", "name": "Radio Jamaica 94", "en": "Jamaican radio", "lt": "Jamaikos radijas"},
-    {"id": "w-06327e45-5b95-4164-b335-a1a5b8095a1b", "name": "Joint Radio Reggae", "en": "Reggae", "lt": "Regis"},
+    {"id": "w-06327e45-5b95-4164-b335-a1a5b8095a1b", "name": "Joint Radio Reggae", "en": "Reggae", "lt": "Reggae"},
     {"id": "w-102688e0-b28b-4970-ae38-084f0cd31db5", "name": "Roots Reggae"},
     {"id": "w-80c011dc-b984-4036-8801-df3e074eb9da", "name": "King Dub Radio", "en": "Dub", "lt": "Dub"},
-    {"id": "w-93b6eecb-d160-4fc6-8edc-e1c3d1f0613a", "name": "Real Roots Radio", "en": "Roots reggae", "lt": "Roots regis"},
-    {"id": "w-9f30d02d-ad16-4b8a-8d10-745d147f83cc", "name": "La Grosse Radio Reggae", "en": "Reggae", "lt": "Regis"}
+    {"id": "w-93b6eecb-d160-4fc6-8edc-e1c3d1f0613a", "name": "Real Roots Radio", "en": "Roots reggae", "lt": "Roots reggae"},
+    {"id": "w-9f30d02d-ad16-4b8a-8d10-745d147f83cc", "name": "La Grosse Radio Reggae", "en": "Reggae", "lt": "Reggae"}
    ]
   },
   {

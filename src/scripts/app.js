@@ -519,10 +519,10 @@ async function takeFavs(on, off) {
 const share = sharing(keep, () => [...favs], async (on, off) => { for (const id of off) { favs.delete(id); keep.set('favs', [...favs]); ledger.mark(id, false); } await takeFavs(on, off); twin.say(); });
 // The small player in this same Chrome
 const ledger = hearts(keep, () => keep.get('favs', []));
-const twin = beside({ book: ledger, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, busy: () => state === 'live',
+const twin = beside({ book: ledger, link: () => share.link, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, busy: () => state === 'live',
   take(list, on, off) { learn(list.filter((s) => s && typeof s.name === 'string' && Array.isArray(s.streams) && !blockedKept(s))); takeFavs(on, off).then(() => { for (const id of on) if (favs.has(id)) share.mark(id, true); for (const id of off) share.mark(id, false); }); } });
 const link = linking({ t, share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
-for (const b of document.querySelectorAll('[data-share]')) { if (b.id) { const [x, y] = b.lastElementChild.children; x.textContent = t.share; y.textContent = t.share2; } else b.textContent = t.share; b.onclick = () => { $('set').close(); link.give(); }; }
+{ const [x, y] = $('share').lastElementChild.children; x.textContent = t.share; y.textContent = t.share2; $('share').onclick = () => { $('set').close(); link.give(); }; }
 document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => document.hidden || share.look(280e3), 300e3);
 function linked(hash) { const key = keyIn(hash); if (!key) return false; history.replaceState(null, '', location.pathname + location.search); link.got(key); return true; }
 function knob(v) { $('vol').value = v; $('vol').style.setProperty('--v', $('vol').value); }

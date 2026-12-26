@@ -29,7 +29,7 @@ export function sharing(keep, have, take) {
   }
   const inLine = (f) => { const p = line.then(f); line = p.catch(() => {}); return p; }; // one at a time
   const self = {
-    get on() { return !!saved(); }, get key() { return saved()?.key; }, get n() { return n; },
+    get on() { return !!saved(); }, get key() { return saved()?.key; }, get link() { const s = saved(); return s && { key: s.key, me: s.me }; }, get n() { return n; },
     sync: () => inLine(sync),
     look(old = 60e3) { if (saved() && Date.now() - at > old) { at = Date.now(); self.sync().catch(() => {}); } },
     mark(id, on) { const s = saved(); if (!s) return; s.favs[id] = [on ? 1 : 0, Date.now()]; keep.set('share', s); clearTimeout(timer); timer = setTimeout(() => self.sync().catch(() => {}), 700); },

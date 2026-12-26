@@ -20,7 +20,7 @@ const site = new Set(), tell = (m) => { for (const p of site) try { p.postMessag
 chrome.runtime.onConnectExternal.addListener((p) => {
   if (!p.sender?.url?.startsWith('https://rolledbytwo.github.io/Eteris/')) { p.disconnect(); return; }
   site.add(p); p.onDisconnect.addListener(() => site.delete(p));
-  p.onMessage.addListener(async (m) => { if (m.playing) wish({ do: 'stop' }, false); if (m.hearts) { const r = await wish({ do: 'hearts', hearts: m.hearts, stations: m.stations }); if (r?.hearts) try { p.postMessage(r); } catch {} } });
+  p.onMessage.addListener(async (m) => { if (m.playing) wish({ do: 'stop' }, false); if (m.hearts) { const r = await wish({ do: 'hearts', hearts: m.hearts, stations: m.stations, link: m.link }); if (r?.hearts) try { p.postMessage(r); } catch {} } });
 });
 let was = false;
 chrome.commands.onCommand.addListener((c) => { wish({ do: c }); });

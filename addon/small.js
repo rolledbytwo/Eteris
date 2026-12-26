@@ -9,7 +9,7 @@ import { blockedKept } from '../src/data/blocked.js';
 import * as keep from './keep.js';
 import { wish } from './ask.js';
 import { stationsOf } from './room.js';
-import { LINK, sharing } from '../src/scripts/share.js';
+import { sharing } from '../src/scripts/share.js';
 import { hearts } from '../src/scripts/beside.js';
 
 const SITE = 'https://rolledbytwo.github.io/Eteris/';
@@ -53,7 +53,7 @@ $('site').onclick = () => { if (on()) wish({ do: 'stop' }, false); chrome.tabs.c
 
 /* Lists */
 const row = (queue, of = null) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue, of) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
-function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length; $('mine-t').hidden = !!query() || !!room; $('mine').hidden = !!query() || !!room; }
+function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length || !!query() || !!room;  $('mine').hidden = !!query() || !!room; }
 const query = () => $('hunt').value.trim();
 let ticket = 0, timer;
 $('hunt').oninput = () => {
@@ -67,16 +67,13 @@ $('hunt').oninput = () => {
 };
 $('hunt').onkeydown = (e) => { if (e.key === 'Enter') $('list').querySelector('button')?.click(); if (e.key === 'Escape' && query()) { e.preventDefault(); $('hunt').value = ''; $('hunt').oninput(); } };
 
-/* The same favourites as on the phone or the site: the site has the square to scan and the question, so it opens there */
+/* The same favourites as on the other devices, when the site in this browser is linked to them */
 const share = sharing(keep, () => favs.map((s) => s.id), async (on, off) => {
   const far = on.filter((id) => id.startsWith('w-')), found = [...stations]; for (let i = 0; i < far.length; i += 60) found.push(...await globe.some(far.slice(i, i + 60)).catch(() => []));
   const fresh = on.map((id) => found.find((s) => s.id === id)).filter((s) => s && !blockedKept(s) && !favs.some((x) => x.id === s.id));
   favs = [...favs.filter((s) => !off.includes(s.id)), ...fresh]; keep.set('favs', favs); for (const id of off) book.mark(id, false); nearby(); drawMine(); paint();
 });
-$('same').textContent = t.share; $('same').onclick = async () => { $('same').disabled = true; try { const key = await share.open(); chrome.tabs.create({ url: LINK + key }); window.close(); } catch { $('note').textContent = t.shareOff; $('same').disabled = false; } };
 
-/* What a click on the button does. Said right under the search the first few times, after that at the bottom */
-$('one').textContent = t.oneClick; { const n = keep.get('oneSeen', 0); if (n < 6) { keep.set('oneSeen', n + 1); document.querySelector('main header').after($('one')); } }
 const played = () => caches.open('played').catch(() => {}); if (keep.get('last', null)) played(); // tells the button that a click can play
 
 /* Moments, picked by hand in data/moments.json */
