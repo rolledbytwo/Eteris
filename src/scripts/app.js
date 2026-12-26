@@ -20,6 +20,7 @@ import families from '../data/styles.json';
 import * as alive from './alive.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
+import { restored, together } from '../data/hours.js';
 import { played, visit } from './count.js';
 import { sums } from './sums.js';
 import { shell } from './version.js';
@@ -59,6 +60,7 @@ const learn = (list) => list.map((s) => { const had = byId.get(s.id); if (had &&
 const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
 
 let st = { ...stats.empty(), ...keep.get('stats', {}) };
+const both = () => together(st, keep.get('hours', null)); // with the time from the listener's other devices
 let home = here, land = here; // country codes; land is '' for the whole world
 let kind = 'do', cur = null, want = false, state = 'off', songs = {}, lines = [];
 const shows = {}, showOf = (id) => (shows[id]?.until > Date.now() ? shows[id] : undefined); let showsAt = 0;
@@ -397,7 +399,7 @@ function pick(id, tap) {
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
-const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
+const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(both()).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
   const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink); for (const [when, page] of [['day', '#f1f1ed'], ['night', '#171816']]) logo(bg, ink, page).forEach((c, i) => document.body.style.setProperty(`--${i ? 'cut' : 'radio'}-${when}`, c));
@@ -586,7 +588,11 @@ async function takeFavs(on, off) {
   await know(on).catch(() => {}); for (const id of on) if (byId.has(id)) favs.add(id);
   keep.set('favs', [...favs]); remember(); liked(); $('favs-none').hidden = favs.size > 0; if (kind === 'mine' && !query()) view(); else fill();
 }
-const share = sharing(keep, () => [...favs], async (on, off) => { for (const id of off) { favs.delete(id); keep.set('favs', [...favs]); ledger.mark(id, false); } await takeFavs(on, off); twin.say(); });
+const share = sharing(keep, () => [...favs], async (on, off) => { for (const id of off) { favs.delete(id); keep.set('favs', [...favs]); ledger.mark(id, false); } await takeFavs(on, off); twin.say(); }, {
+  own(random) { reread(); if (!st.me) { st.me = random(6); keep.set('stats', st); } return st; },
+  back(x) { reread(); restored(st, x); keep.set('stats', st); }, clear: emptied,
+  news() { const b = both(); know([...stats.rank(b).slice(0, 10), ...stats.rank(b, 'week').slice(0, 10)].map(([id]) => id)).catch(() => {}).then(() => { remember(); profile(); }); },
+});
 // The small player in this same Chrome
 const ledger = hearts(keep, () => keep.get('favs', []));
 const twin = beside({ book: ledger, link: () => share.link, stations: () => [...favs].map((id) => byId.get(id)).filter(Boolean), rest: () => { if (want) toggle(); }, level: (v) => { knob(v); $('vol').dispatchEvent(new Event('input')); },
@@ -597,7 +603,7 @@ const twin = beside({ book: ledger, link: () => share.link, stations: () => [...
 const link = linking({ share, tv });
 const pair = (id, a, b) => words(() => { const [x, y] = $(id).lastElementChild.children; x.textContent = t[a]; y.textContent = t[b]; }); // a setting: its name and what it does
 pair('share', 'share', 'share2'); $('share').onclick = () => { $('set').close(); link.give(); };
-document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => document.hidden || share.look(280e3), 300e3);
+document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => { if (!document.hidden) share.look(280e3); else if (state === 'live') share.look(880e3); }, 300e3);
 function linked(hash) { const key = keyIn(hash); if (!key) return false; history.replaceState(null, '', location.pathname + location.search); link.got(key); return true; }
 function knob(v) { $('vol').value = v; $('vol').style.setProperty('--v', $('vol').value); }
 knob(keep.get('vol', 0.8)); sound.setVolume(+$('vol').value);
@@ -613,7 +619,7 @@ const dim = (c, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, 
 const look = (s) => { if (!car || !night) return [s.bg, s.ink]; const [low, high] = pale(s.bg) > pale(s.ink) ? [s.ink, s.bg] : [s.bg, s.ink]; return [dim(low, 0.42), dim(high, 0.86)]; };
 function roads() {
   if (!car) return;
-  const mine = [...new Set([...favs, ...stats.rank(st).slice(0, 8).map(([id]) => id)])].map((id) => byId.get(id)).filter(Boolean);
+  const mine = [...new Set([...favs, ...stats.rank(both()).slice(0, 8).map(([id]) => id)])].map((id) => byId.get(id)).filter(Boolean);
   if (mine.length < 2) way = 'all';
   for (const b of document.querySelectorAll('[data-road]')) { b.setAttribute('aria-pressed', b.dataset.road === way); b.hidden = mine.length < 2; }
   road = way === 'mine' ? mine : list.length || land !== 'LT' ? list : stations;
@@ -702,7 +708,7 @@ for (const box of document.querySelectorAll('[data-tongue]')) { // shows the sho
   box.append(...Object.entries(tongues).map(([k, own]) => make('option', own, { value: k, lang: k, selected: k === lang })));
   box.onchange = () => speakIn(box.value);
 }
-for (const b of document.querySelectorAll('[data-set]')) { words(() => { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; }); b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
+for (const b of document.querySelectorAll('[data-set]')) { words(() => { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; }); b.onclick = () => { $('wipe').parentElement.hidden = !both().since && !log.length; $('local').hidden = share.on; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
 if (tv) { head = toprow(); slim(); }
 words(() => { $('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('set-x').setAttribute('aria-label', t.close); }); $('set-x').onclick = () => $('set').close();
 
@@ -890,13 +896,13 @@ function past() {
 let period = keep.get('period', 'week');
 function profile() {
   if ($('me').hidden) return;
-  tally(); shown = minutes();
-  const all = stats.rank(st), total = Object.values(st.all).reduce((a, b) => a + b, 0), kindest = stats.taste(all, kinds);
+  tally(); shown = minutes(); share.look();
+  const sum = both(), all = stats.rank(sum), total = sum.sum, kindest = stats.taste(all, kinds);
   $('who').value = keep.get('who', ''); $('favs-none').hidden = favs.size > 0;
-  const since = st.since && new Date(st.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
+  const since = sum.since && new Date(sum.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
   $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${called(kindest)}`].filter(Boolean).join(/ja|zh/.test(lang) ? '。' : '. ').replace(/\.\.+/g, '.') : '';
   sash();
-  const top = stats.rank(st, period).filter(([id]) => byId.has(id)).slice(0, 10);
+  const top = stats.rank(sum, period).filter(([id]) => byId.has(id)).slice(0, 10);
   ranks = top.map(([id]) => byId.get(id));
   for (const b of document.querySelectorAll('[data-period]')) { b.setAttribute('aria-pressed', b.dataset.period === period); b.hidden = !all.length; }
   $('top-none').textContent = top.length ? '' : all.length ? t.noWeek : t.noTop;
@@ -909,16 +915,17 @@ function profile() {
 // Everyone's band is woven from their own name and the station they play most.
 function sash() {
   const s = byId.get(cur), cv = $('sash'); if ($('me').hidden || !s || !cv.clientWidth) return;
-  band(cv, `${$('who').value.trim().toLowerCase()}|${stats.rank(st)[0]?.[0] ?? ''}`, s.bg, s.ink, Math.ceil(cv.clientWidth / (cv.clientHeight / 17)));
+  band(cv, `${$('who').value.trim().toLowerCase()}|${stats.rank(both())[0]?.[0] ?? ''}`, s.bg, s.ink, Math.ceil(cv.clientWidth / (cv.clientHeight / 17)));
 }
 $('who').oninput = () => { keep.set('who', $('who').value.trim()); sash(); };
 $('who').onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') $('who').blur(); };
 for (const b of document.querySelectorAll('[data-period]')) b.onclick = () => { period = b.dataset.period; keep.set('period', period); profile(); };
 let sure;
 function unsure() { clearTimeout(sure); sure = 0; $('wipe').textContent = t.wipe; }
+function emptied() { st = stats.empty(); keep.set('stats', st); log = []; keep.set('log', log); past(); }
 $('wipe').onclick = () => {
   if (!sure) { $('wipe').textContent = t.sure; sure = setTimeout(unsure, 5000); return; }
-  unsure(); st = stats.empty(); keep.set('stats', st); log = []; keep.set('log', log); past(); profile(); $('wipe').parentElement.hidden = true; $('set-x').focus();
+  unsure(); emptied(); share.wipe(); profile(); $('wipe').parentElement.hidden = true; $('set-x').focus();
 };
 // Counts only sound that really played: the player's own clock, never more than the time that passed.
 let mark = { id: null, pos: 0, at: 0 }; // the station sounding, which is not always the one shown: the scale may be on its way elsewhere
@@ -937,7 +944,7 @@ function tally() {
 }
 // The times on screen follow along: they change as soon as a minute is full.
 let shown = '';
-const minutes = () => stats.rank(st, period).slice(0, 10).map(([id, sec]) => id + Math.floor(sec / 60)).join() + Math.floor(Object.values(st.all).reduce((a, b) => a + b, 0) / 60);
+const minutes = () => { const b = both(); return stats.rank(b, period).slice(0, 10).map(([id, sec]) => id + Math.floor(sec / 60)).join() + Math.floor(b.sum / 60); };
 function follow() { tally(); if (!document.hidden || state === 'live') totals.look(); if (!$('me').hidden && document.activeElement !== $('who') && minutes() !== shown) profile(); }
 setInterval(follow, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) tally(); else follow(); });

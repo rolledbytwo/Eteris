@@ -1,4 +1,4 @@
-// What this listener plays, in seconds per station. Kept in their own browser and sent nowhere.
+// What this listener plays, in seconds per station. Kept in their own browser; it goes only to their other devices, when they link them (hours.js).
 export const day = (now) => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const empty = () => ({ since: 0, all: {}, days: {} });
 export function add(st, id, sec, now = Date.now()) {
