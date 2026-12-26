@@ -76,8 +76,9 @@ const w0 = await hash(); await tap(mine(/next/i)); ok('next on it', await until(
 // The cloth on it goes by while the radio plays. Animations are off on test systems, and with them off it has to stand.
 { const box = nodes().find(mine(/^pause$/i)), shot = () => { const b = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 1 << 28 }), w = b.readUInt32LE(0); return { w, px: b.subarray(16) }; };
   const moved = async () => { const a = shot(); await W(1800); const b = shot(), top = Math.round(box.y - box.h * 3.2); let n = 0; for (let y = Math.max(0, top); y < box.y + box.h / 2; y++) for (let x = Math.round(box.x - box.w / 2); x < a.w - 60; x += 3) if (a.px[(y * a.w + x) * 4] !== b.px[(y * a.w + x) * 4]) n++; return n; };
-  const before = await moved(); sh('settings put global animator_duration_scale 1'); await tap(mine(/next/i)); await W(6000); const live = await moved(); see('14-widget-moves'); sh('settings put global animator_duration_scale 0'); await tap(mine(/previous/i)); await W(5000);
-  ok('the cloth moves while it plays, and stands where animations are off', live > 300 && before < 60, `${before} ${live}`); }
+  const most = async () => { const l = []; for (let i = 0; i < 4; i++) l.push(await moved()); return l; }; // how much differs depends on how far it went between two pictures
+  const before = await most(); sh('settings put global animator_duration_scale 1'); await tap(mine(/next/i)); await W(6000); const live = await most(); see('14-widget-moves'); sh('settings put global animator_duration_scale 0'); await tap(mine(/previous/i)); await W(5000);
+  ok('the cloth moves while it plays, and stands where animations are off', Math.min(...live) > 2 * Math.max(60, ...before) && Math.max(...before) < 60, `${before} | ${live}`); }
 await tap(mine(/^pause$/i)); ok('pause on it', await until(() => media().state === 2)); await W(1500); ok('and it shows play again', nodes().some(mine(/^play$/i)));
 sh(`am kill ${APP}; am force-stop com.android.chrome`); await W(1500); await tap(mine(/^play$/i)); ok('play again', await until(() => media().state === 3 && sounds(), 40000));
 sh('cmd uimode night yes'); await W(2500); see('13-widget-night'); sh('cmd uimode night no');
